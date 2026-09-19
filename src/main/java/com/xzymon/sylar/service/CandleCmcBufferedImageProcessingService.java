@@ -1,15 +1,13 @@
 package com.xzymon.sylar.service;
 
-import com.xzymon.sylar.constants.Interval;
+import com.xzymon.sylar.constants.*;
 import com.xzymon.sylar.constants.framecoords.CmcFrameCoordsConstants;
-import com.xzymon.sylar.constants.IntervalHelper;
-import com.xzymon.sylar.constants.MonthPlMapping;
-import com.xzymon.sylar.constants.ValorNameHelper;
 import com.xzymon.sylar.constants.marker.MarkerCharacter;
 import com.xzymon.sylar.exception.*;
 import com.xzymon.sylar.helper.*;
 import com.xzymon.sylar.model.*;
 import com.xzymon.sylar.predicate.*;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -24,6 +22,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -34,11 +34,35 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 	private static final int HGAUGE_SAFE_DISTANCE = 31;
 	private static final String EMPTY_TEXT_SEGMENT = "!!!EMPTY TEXT SEGMENT!!!";
 
+	// odwrotność nazwy budowanej w prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode:
+	// "%s_b%s_v%s_%s_%s_%s.png" -> valor _b interval _v uiVersion _ datePart _ ordinal _ flags .png
+	private static final Pattern RENAMED_CHART_PNG_PATTERN = Pattern.compile(
+			"^(?<valor>.+)_b(?<interval>\\d{2}[smhd])_v(?<uiVersion>\\d{2})_(?<datePart>\\d{8}T\\d{4})_(?<ordinal>[^_]{4})_(?<flags>[Tt][Nn][Ww])\\.png$");
+	// odwrotność nazwy budowanej w prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode:
+	// "nc_v%s_%s_%s.png" -> nc _v uiVersion _ datePart _ ordinal .png
+	private static final Pattern RENAMED_NOT_CHART_PNG_PATTERN = Pattern.compile(
+			"^nc_v(?<uiVersion>\\d{2})_(?<datePart>\\d{8}T\\d{4})_(?<ordinal>[^_]{4})\\.png$");
+
 	@Value("${default.year}")
 	private Integer defaultYearForNewFilename;
 
 	@Value("${processing.files.rename}")
 	private boolean renameFiles;
+
+	// pipe-separated lista wartości odpowiadających property 'name' w enumie CmcProcessingMaiorPhase,
+	// np. "recognize raw png|rename png" - parsowana do zbioru w initActivatedMaiorPhases()
+	@Value("${cmc.processing.activated.maior.phases}")
+	private String activatedMaiorPhasesRaw;
+
+	Set<CmcProcessingMaiorPhase> activatedMaiorPhases;
+
+	@PostConstruct
+	void initActivatedMaiorPhases() {
+		activatedMaiorPhases = Arrays.stream(activatedMaiorPhasesRaw.split("\\|"))
+				.map(String::trim)
+				.map(CmcProcessingMaiorPhase::fromString)
+				.collect(Collectors.toSet());
+	}
 
 	@Override
 	public CmcRawDataContainer extractRawDataFromImage(BufferedImage image, Path inputPath) throws IOException {
@@ -46,49 +70,55 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 
 		rawDataContainer.setSourceFileName(inputPath.getFileName().toString());
 
-		extractSnapshotDateTimeAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.SNAPSHOT_DATETIME, image);
-		determineIfIsNotChartMarker(rawDataContainer, CmcFrameCoordsConstants.NOT_CHART_MARKER, image);
+		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.RECOGNIZE_RAW_PNG)) {
+			log.info("PHASE: ----> CmcProcessingMaiorPhase.RECOGNIZE_RAW_PNG");
 
-		// dalsze pobieranie danych nie ma sensu jeżeli to jednak nie jest prawidłowy obraz z wykresem
-		if (!rawDataContainer.isNotChart()) {
-			extractValorNameAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.VALOR_NAME, image);
+			extractSnapshotDateTimeAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.SNAPSHOT_DATETIME, image);
+			determineIfIsNotChartMarker(rawDataContainer, CmcFrameCoordsConstants.NOT_CHART_MARKER, image);
 
-			determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.NARROW_TOOLBOX_MARKER, image);
+			// dalsze pobieranie danych nie ma sensu jeżeli to jednak nie jest prawidłowy obraz z wykresem
+			if (!rawDataContainer.isNotChart()) {
+				extractValorNameAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.VALOR_NAME, image);
 
-			// toolbox flag może się pojawić w różnym miejscu - w zależności który widok jest na zdjęciu
-			// najpierw (powyżej) przeprowadzono próbę sprawdzenia czy toolboxMarker jest obecny w położeniu charakterystycznym dla wąskiego wykresu
-			// więc poniżej jest sprawdzenie czy flaga została ustawiona -> jeżeli tak to to jest wąski wykres
-			if (rawDataContainer.isToolboxFlag()) {
-				rawDataContainer.setNarrowFlag(true);
+				determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.NARROW_TOOLBOX_MARKER, image);
+
+				// toolbox flag może się pojawić w różnym miejscu - w zależności który widok jest na zdjęciu
+				// najpierw (powyżej) przeprowadzono próbę sprawdzenia czy toolboxMarker jest obecny w położeniu charakterystycznym dla wąskiego wykresu
+				// więc poniżej jest sprawdzenie czy flaga została ustawiona -> jeżeli tak to to jest wąski wykres
+				if (rawDataContainer.isToolboxFlag()) {
+					rawDataContainer.setNarrowFlag(true);
+				} else {
+					// skoro flaga nie została ustawiona - to teraz bieżemy ustawienia charakterystyczne dla szerokiego wykresu
+					// i sprawdzamy czy zostanie wykryty toolboxMarker
+					determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.WIDE_TOOLBOX_MARKER, image);
+					// jeżeli został wykryty toolboxMarker to ustawiamy flagę szerokiego wykresu
+					rawDataContainer.setWideFlag(rawDataContainer.isToolboxFlag());
+				}
+
+				if (rawDataContainer.isToolboxFlag()) {
+					//jeżeli toolboxFlag jest ustawiony, to mamy do czynienia z napisem w 2 rzędach - więc próbujemy zmapować znaki z 2 rzędów
+					extractIntervalLine1AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_1, image);
+
+					extractIntervalLine2AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_2, image);
+				} else {
+					// jeżeli nie jest ustawiony toolboxFlag - to znaczy że widok zawiera napis "Opcje" i interwał jest zapisany w jednym wierszu
+					// - zatem należy zmapować kod interwału dla znanego charakterystycznego położenia tego kodu
+					extractIntervalOptionsAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_OPTIONS, image);
+					//ale w tym wypadku nie wiadomo czy wykres jest wąski czy szeroki
+				}
+
+				extractInterval(rawDataContainer);
+
+				if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG)) {
+					log.info("PHASE: ----> CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG chart");
+					prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
+				}
+
 			} else {
-				// skoro flaga nie została ustawiona - to teraz bieżemy ustawienia charakterystyczne dla szerokiego wykresu
-				// i sprawdzamy czy zostanie wykryty toolboxMarker
-				determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.WIDE_TOOLBOX_MARKER, image);
-				// jeżeli został wykryty toolboxMarker to ustawiamy flagę szerokiego wykresu
-				rawDataContainer.setWideFlag(rawDataContainer.isToolboxFlag());
-			}
-
-			if (rawDataContainer.isToolboxFlag()) {
-				//jeżeli toolboxFlag jest ustawiony, to mamy do czynienia z napisem w 2 rzędach - więc próbujemy zmapować znaki z 2 rzędów
-				extractIntervalLine1AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_1, image);
-
-				extractIntervalLine2AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_2, image);
-			} else {
-				// jeżeli nie jest ustawiony toolboxFlag - to znaczy że widok zawiera napis "Opcje" i interwał jest zapisany w jednym wierszu
-				// - zatem należy zmapować kod interwału dla znanego charakterystycznego położenia tego kodu
-				extractIntervalOptionsAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_OPTIONS, image);
-				//ale w tym wypadku nie wiadomo czy wykres jest wąski czy szeroki
-			}
-
-			extractInterval(rawDataContainer);
-
-			if (renameFiles) {
-				prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
-			}
-
-        } else {
-			if (renameFiles) {
-				prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
+				if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG)) {
+					log.info("PHASE: ----> CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG not chart");
+					prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
+				}
 			}
 		}
 
@@ -106,54 +136,147 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		 * to ten stan będzie dalej modyfikowany.
 		**/
 
-		if (!rawDataContainer.isNotChart()) {
-			log.debug("!rawDataContainer.isNotChart()");
-			if (rawDataContainer.isToolboxFlag()) {
-				log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag()");
-				if (rawDataContainer.isNarrowFlag()) {
-					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isNarrowFlag()");
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
-				}
-				if (rawDataContainer.isWideFlag()) {
-					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isWideFlag()");
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
-				}
-			} else {
-				// po prostu testujemy czy któreś wpadnie - a jak wpadnie to ustawianie odpowiedniej flagi
-				determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_VALUES_FRAME, image, CHECK_MARGIN);
-				if (rawDataContainer.isValuesFrameFlag()) {
-					log.info("setting narrow flag");
-					rawDataContainer.setNarrowFlag(true);
+		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.LOAD_RENAMED_PNG)) {
+			log.info("PHASE: ----> CmcProcessingMaiorPhase.LOAD_RENAMED_PNG");
+			reconstructFromPNG(rawDataContainer);
+		}
+
+		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.READ_CHART)) {
+			log.info("PHASE: ----> CmcProcessingMaiorPhase.READ_CHART");
+
+			if (!rawDataContainer.isNotChart()) {
+				log.debug("!rawDataContainer.isNotChart()");
+				if (rawDataContainer.isToolboxFlag()) {
+					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag()");
+					if (rawDataContainer.isNarrowFlag()) {
+						log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isNarrowFlag()");
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
+					}
+					if (rawDataContainer.isWideFlag()) {
+						log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isWideFlag()");
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
+					}
 				} else {
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_VALUES_FRAME, image, CHECK_MARGIN);
+					// po prostu testujemy czy któreś wpadnie - a jak wpadnie to ustawianie odpowiedniej flagi
+					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_VALUES_FRAME, image, CHECK_MARGIN);
 					if (rawDataContainer.isValuesFrameFlag()) {
-						log.info("setting wide flag");
-						rawDataContainer.setWideFlag(true);
+						log.info("setting narrow flag");
+						rawDataContainer.setNarrowFlag(true);
+					} else {
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_VALUES_FRAME, image, CHECK_MARGIN);
+						if (rawDataContainer.isValuesFrameFlag()) {
+							log.info("setting wide flag");
+							rawDataContainer.setWideFlag(true);
+						}
 					}
 				}
-			}
 
-			if (rawDataContainer.isValuesFrameFlag()) {
-				log.info("values frame detected");
-				// wykrywanie napisów na osiach
-				// oś X - konkretne texty odnoszą się do prowadnic pionowych
-				extractVerticalGaugesLocations(rawDataContainer, image);
-				// oś Y - konkretne texty odnoszą się do prowadnic poziomych
-				extractHorizontalGaugesLocations(rawDataContainer, image);
-				// tworzenie surowych świec z wykresu
-				extractPartialCandles(rawDataContainer, image);
-				mergePartialCandles(rawDataContainer);
-				// mapowanie położenia na osi X na czas
-				extractTextOnTimeAxis(rawDataContainer, image);
-				//fillTimeAxisWithTimeReferencePoints(rawDataContainer);
-				bindCandleCollectorsToTimeReferencePoints(rawDataContainer);
-				// mapowanie połozenia na osi Y na wartość
-				bindCandlesToValueAxis(rawDataContainer);
-				createRawDataNipponCandles(rawDataContainer);
+				if (rawDataContainer.isValuesFrameFlag()) {
+					log.info("values frame detected");
+					// wykrywanie napisów na osiach
+					// oś X - konkretne texty odnoszą się do prowadnic pionowych
+					extractVerticalGaugesLocations(rawDataContainer, image);
+					// oś Y - konkretne texty odnoszą się do prowadnic poziomych
+					extractHorizontalGaugesLocations(rawDataContainer, image);
+					// tworzenie surowych świec z wykresu
+					extractPartialCandles(rawDataContainer, image);
+					mergePartialCandles(rawDataContainer);
+					// mapowanie położenia na osi X na czas
+					extractTextOnTimeAxis(rawDataContainer, image);
+					//fillTimeAxisWithTimeReferencePoints(rawDataContainer);
+					bindCandleCollectorsToTimeReferencePoints(rawDataContainer);
+					// mapowanie połozenia na osi Y na wartość
+					bindCandlesToValueAxis(rawDataContainer);
+					createRawDataNipponCandles(rawDataContainer);
+				}
 			}
 		}
 
 		return rawDataContainer;
+	}
+
+	// Operacja odwrotna do budowania nazwy pliku w trybie zmiany nazwy PNG
+	// (prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode / prepareNotChart...).
+	// Na podstawie samej nazwy pliku odtwarza w kontenerze stan, jaki istniał w momencie tej zmiany nazwy:
+	// nazwę waloru, interwał, wersję UI, część datę/czas oraz flagi (toolbox/narrow/wide).
+	// "Bezpiecznie" - tzn. nie rzuca wyjątkami przy nieoczekiwanej nazwie; loguje ostrzeżenie i pomija to,
+	// czego nie udało się zrekonstruować.
+	private void reconstructFromPNG(CmcRawDataContainer rawDataContainer) {
+		String sourceFileName = rawDataContainer.getSourceFileName();
+		if (sourceFileName == null || sourceFileName.isBlank()) {
+			log.warn("reconstructFromPNG: brak nazwy pliku źródłowego - pomijam rekonstrukcję");
+			return;
+		}
+
+		// wariant 'not chart' - nie jest to wykres
+		Matcher notChartMatcher = RENAMED_NOT_CHART_PNG_PATTERN.matcher(sourceFileName);
+		if (notChartMatcher.matches()) {
+			rawDataContainer.setNotChart(true);
+			reconstructUiVersion(rawDataContainer, notChartMatcher.group("uiVersion"));
+			rawDataContainer.setDateTimePartForPNGFileRenamingMode(notChartMatcher.group("datePart"));
+			log.info("reconstructFromPNG: zrekonstruowano stan z nazwy pliku 'not chart': {}", sourceFileName);
+			return;
+		}
+
+		// wariant wykresu - 5 wartości odpowiadających zmiennym z linii budującej nazwę
+		Matcher chartMatcher = RENAMED_CHART_PNG_PATTERN.matcher(sourceFileName);
+		if (!chartMatcher.matches()) {
+			log.warn("reconstructFromPNG: nazwa pliku '{}' nie pasuje do wzorca zmienionej nazwy PNG - pomijam rekonstrukcję", sourceFileName);
+			return;
+		}
+
+		rawDataContainer.setNotChart(false);
+		reconstructValorName(rawDataContainer, chartMatcher.group("valor"));
+		reconstructInterval(rawDataContainer, chartMatcher.group("interval"));
+		reconstructUiVersion(rawDataContainer, chartMatcher.group("uiVersion"));
+		rawDataContainer.setDateTimePartForPNGFileRenamingMode(chartMatcher.group("datePart"));
+		reconstructFlags(rawDataContainer, chartMatcher.group("flags"));
+
+		log.info("reconstructFromPNG: zrekonstruowano stan z nazwy pliku '{}'", sourceFileName);
+	}
+
+	// odwrotność: mappedValorNameText = VALOR_NAME_MAP.get(rawValorNameText) - szukamy klucza po wartości
+	private static void reconstructValorName(CmcRawDataContainer rawDataContainer, String mappedValorNameText) {
+		String rawValorNameText = ValorNameHelper.VALOR_NAME_MAP.entrySet().stream()
+				.filter(entry -> entry.getValue().equals(mappedValorNameText))
+				.map(Map.Entry::getKey)
+				.findFirst()
+				.orElse(null);
+		if (rawValorNameText == null) {
+			log.warn("reconstructFromPNG: nieznana nazwa waloru w nazwie pliku: {}", mappedValorNameText);
+			return;
+		}
+		rawDataContainer.getValorNameArea().setExtractedText(rawValorNameText);
+	}
+
+	private static void reconstructInterval(CmcRawDataContainer rawDataContainer, String fileNameComponent) {
+		Interval interval = Interval.getIntervalByFileNameComponent(fileNameComponent);
+		if (interval == null) {
+			log.warn("reconstructFromPNG: nieznany interwał w nazwie pliku: {}", fileNameComponent);
+			return;
+		}
+		rawDataContainer.setInterval(interval);
+	}
+
+	private static void reconstructUiVersion(CmcRawDataContainer rawDataContainer, String uiVersionNumber) {
+		try {
+			rawDataContainer.setUiVersion(UIVersion.fromString(uiVersionNumber));
+		} catch (IllegalArgumentException e) {
+			log.warn("reconstructFromPNG: nieznana wersja UI w nazwie pliku: {}", uiVersionNumber);
+		}
+	}
+
+	// odwrotność: flagsString = toolboxFlagString + narrowFlagString + wideFlagString
+	// (T/t -> toolbox, N/n -> narrow, W/w -> wide)
+	private static void reconstructFlags(CmcRawDataContainer rawDataContainer, String flags) {
+		rawDataContainer.setToolboxFlag(flags.charAt(0) == 'T');
+		rawDataContainer.setNarrowFlag(flags.charAt(1) == 'N');
+		rawDataContainer.setWideFlag(flags.charAt(2) == 'W');
+	}
+
+	@Override
+	public boolean hasActivatedMaiorPhase(CmcProcessingMaiorPhase maiorPhase) {
+		return activatedMaiorPhases.contains(maiorPhase);
 	}
 
 	private void mergePartialCandles(CmcRawDataContainer rawDataContainer) {

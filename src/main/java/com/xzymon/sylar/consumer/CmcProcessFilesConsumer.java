@@ -1,7 +1,9 @@
 package com.xzymon.sylar.consumer;
 
+import com.xzymon.sylar.constants.CmcProcessingMaiorPhase;
 import com.xzymon.sylar.helper.PathsDto;
 import com.xzymon.sylar.model.CmcRawDataContainer;
+import com.xzymon.sylar.model.CsvOutput;
 import com.xzymon.sylar.service.CmcBufferedImageProcessingService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -28,9 +30,16 @@ public class CmcProcessFilesConsumer implements ProcessFilesConsumer {
 			log.info(String.format("Processing file: %1$s", pathsDto.getPathToInputFile().getFileName().toString()));
 			CmcRawDataContainer rawDataContainer = processSingleFileForPath(pathsDto.getPathToInputFile());
 			log.info(String.format("File %1$s processed.", pathsDto.getPathToInputFile().getFileName().toString()));
-			moveFile(pathsDto.getPathToInputFile(), pathsDto.getLoadingDirectoryProcessed(), rawDataContainer.getSnapshotDateTimeBasedFileNameForPNGFileRenamingMode());
+			String nameForMovedFile = rawDataContainer.getSourceFileName();
+			if (imageProcessingService.hasActivatedMaiorPhase(CmcProcessingMaiorPhase.RENAME_PNG)) {
+				//FIXME: bieda-kod - to nie powinno być w tym miejscu, logika powinna być raczej w serwisie
+				log.info("PHASE: ----> CmcProcessingMaiorPhase.RENAME_PNG");
+				nameForMovedFile = rawDataContainer.getSnapshotDateTimeBasedFileNameForPNGFileRenamingMode();
+			}
+			moveFile(pathsDto.getPathToInputFile(), pathsDto.getLoadingDirectoryProcessed(), nameForMovedFile);
 			log.info(String.format("File %1$s moved to processed directory.", pathsDto.getPathToInputFile().getFileName().toString()));
-			//storeInCsvFile(pathsDto.getGeneratedCsvDirectory(), csvOutput);
+			CsvOutput csvOutput = imageProcessingService.toCsvOutput(rawDataContainer);
+			storeInCsvFile(pathsDto.getGeneratedCsvDirectory(), csvOutput);
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}

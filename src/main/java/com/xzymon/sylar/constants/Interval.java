@@ -37,6 +37,15 @@ public enum Interval {
 		return null;
 	}
 
+	public static Interval getIntervalByFileNameComponent(String fileNameComponent) {
+		for(Interval interval : Interval.values()) {
+			if(interval.getFileNameComponent().equals(fileNameComponent)) {
+				return interval;
+			}
+		}
+		return null;
+	}
+
 	public String getName() {
 		return name;
 	}

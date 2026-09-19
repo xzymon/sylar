@@ -1,4 +1,4 @@
-# SYLAR
+# SYLAR - skrypty
 (do przeniesienia do resources/md)
 
 Generalnie skrypty dostarczają następujących funkcjonalności:
