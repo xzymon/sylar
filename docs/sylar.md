@@ -20,9 +20,9 @@ Generalne potrzeby są takie:
 4. [LOAD_RENAMED_PNG] Umożliwić wczytanie pliku PNG - ładując wcześniej odczytane dane - z nazwy pliku (a nie przez samo odczytanie pliku).
 5. [READ_CHART] Odczytać dane "wykresowe" z pliku PNG.
 6. [PREPARE_SINGLE_CSV_OUTPUT] Zapakować wszystkie dane odczytane z pliku PNG - w jeden obiekt programowy (umożliwiający późniejsze łatwe przetwarzanie).
-7. [SAFE_SINGLE_CSV] Umożliwić zapisanie danych obiektu programowego do pliku JSON.
-8. [LOAD_MANY_CSV] Umożliwić załadowanie danych z pliku JSON - dla wielu plików.
-9. [MERGE_CSVS] Dokonać scalenia danych z wielu plików tak by utworzyć spójny plik zawierające wszystkie zebrane dane dotyczące danego dnia.
+7. [SAFE_SINGLE_CSV] Umożliwić zapisanie danych obiektu programowego do pliku CSV.
+8. [LOAD_MANY_CSV] Umożliwić załadowanie danych z pliku CSV - dla wielu plików.
+9. [MERGE_CSVS] Dokonać scalenia danych z wielu plików CSV tak by móc utworzyć spójny plik CSV zawierające wszystkie zebrane dane dotyczące danego dnia.
 10. [SAFE_DAILY_CSV] Umożliwić zapisanie danych scalonych - do pliku CSV.
 
 Dodatkowa trudność jest taka, że graficzny interface w CMC nieco się zmienia w czasie - w związku z tym rozpoznawane są 

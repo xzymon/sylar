@@ -30,9 +30,9 @@ public class StqProcessFilesConsumer implements ProcessFilesConsumer {
             StqRawDataContainer rawDataContainer = processSingleFileForPath(pathsDto.getPathToInputFile());
             CsvOutput csvOutput = stockImageProcessingService.toCsvOutput(rawDataContainer);
             log.info(String.format("File %1$s processed.", pathsDto.getPathToInputFile().getFileName().toString()));
-            moveFile(pathsDto.getPathToInputFile(), pathsDto.getLoadingDirectoryProcessed(), null);
+            moveFile(pathsDto.getPathToInputFile(), pathsDto.getProcDirectory(), null);
             log.info(String.format("File %1$s moved to processed directory.", pathsDto.getPathToInputFile().getFileName().toString()));
-            storeInCsvFile(pathsDto.getGeneratedCsvDirectory(), csvOutput);
+            storeInCsvFile(pathsDto.getOutDirectory(), csvOutput);
         } catch (IOException e) {
             //log.error("Error when processing file {}", pathsDto.getPathToInputFile().getFileName().toString());
             throw new RuntimeException(e);

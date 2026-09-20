@@ -36,10 +36,10 @@ public class CmcProcessFilesConsumer implements ProcessFilesConsumer {
 				log.info("PHASE: ----> CmcProcessingMaiorPhase.RENAME_PNG");
 				nameForMovedFile = rawDataContainer.getSnapshotDateTimeBasedFileNameForPNGFileRenamingMode();
 			}
-			moveFile(pathsDto.getPathToInputFile(), pathsDto.getLoadingDirectoryProcessed(), nameForMovedFile);
+			moveFile(pathsDto.getPathToInputFile(), pathsDto.getProcDirectory(), nameForMovedFile);
 			log.info(String.format("File %1$s moved to processed directory.", pathsDto.getPathToInputFile().getFileName().toString()));
 			CsvOutput csvOutput = imageProcessingService.toCsvOutput(rawDataContainer);
-			storeInCsvFile(pathsDto.getGeneratedCsvDirectory(), csvOutput);
+			storeInCsvFile(pathsDto.getOutDirectory(), csvOutput);
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
