@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew test
 
 # Run a single test class
-./gradlew test --tests "com.xzymon.sylar.service.CandleCmcBufferedImageProcessingService_ActivatedMaiorPhasesTest"
+./gradlew test --tests "com.xzymon.sylar.service.ExtractCandlesBufferedImageCmcProcessingService_ActivatedMaiorPhasesTest"
 
 # Run the application
 ./gradlew bootRun
@@ -33,7 +33,7 @@ Sylar is a scheduled image-processing service that extracts OHLC financial data 
 
 **CMC (CoinMarketCap)** — processes candle-chart screenshots from the CMC mobile app (30-second interval).
 - Input: standard RGBA PNGs decoded via `ImageIO.read()` into `BufferedImage`
-- Core service: `CandleCmcBufferedImageProcessingService` (implements `CmcBufferedImageProcessingService`)
+- Core service: `ExtractCandlesBufferedImageCmcProcessingService` (implements `BufferedImageCmcProcessingService`)
 - Consumer: `CmcProcessFilesConsumer`
 - Processing is phase-gated: the `cmc.processing.activated.maior.phases` property (pipe-separated) controls which `CmcProcessingMaiorPhase` enum values are active at runtime. Parsed in `@PostConstruct`.
 
@@ -72,7 +72,7 @@ The CMC app's layout has changed over time (v01–v05, spanning 2025-03 through 
 
 ## Test Structure
 
-Integration tests use `@SpringBootTest` and load actual PNG fixtures from `src/test/resources/test-files/`. Tests are named `<ServiceClass>_<Instrument><Date>_Test`. Use `@TestPropertySource` to override `application.properties` for specific test scenarios (see `CandleCmcBufferedImageProcessingService_ActivatedMaiorPhasesTest`).
+Integration tests use `@SpringBootTest` and load actual PNG fixtures from `src/test/resources/test-files/`. Tests are named `<ServiceClass>_<Instrument><Date>_Test`. Use `@TestPropertySource` to override `application.properties` for specific test scenarios (see `ExtractCandlesBufferedImageCmcProcessingService_ActivatedMaiorPhasesTest`).
 
 ## Scripts
 

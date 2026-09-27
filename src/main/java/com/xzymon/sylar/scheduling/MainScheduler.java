@@ -1,8 +1,6 @@
 package com.xzymon.sylar.scheduling;
 
-import com.xzymon.sylar.consumer.CmcProcessFilesConsumer;
-import com.xzymon.sylar.consumer.ProcessFilesConsumer;
-import com.xzymon.sylar.consumer.StqProcessFilesConsumer;
+import com.xzymon.sylar.consumer.*;
 import com.xzymon.sylar.helper.PathsDto;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -82,11 +80,18 @@ public class MainScheduler {
 	private static final SimpleDateFormat dateFormat = new SimpleDateFormat("HH:mm:ss");
 
 	private StqProcessFilesConsumer stqProcessFilesConsumer;
-	private CmcProcessFilesConsumer cmcProcessFilesConsumer;
+	private PreprocessingCmcProcessFilesConsumer preprocessingCmcProcessFilesConsumer;
+	private ExtractChartAsFragmentCsvCmcProcessFilesConsumer extractChartAsFragmentCsvCmcProcessFilesConsumer;
+	private MergeCsvsFilesForDayCmcProcessFilesConsumer mergeCsvsFilesForDayCmcProcessFilesConsumer;
 
-	public MainScheduler(StqProcessFilesConsumer stqProcessFilesConsumer,  CmcProcessFilesConsumer cmcProcessFilesConsumer) {
+	public MainScheduler(StqProcessFilesConsumer stqProcessFilesConsumer,
+						 PreprocessingCmcProcessFilesConsumer preprocessingCmcProcessFilesConsumer,
+						 ExtractChartAsFragmentCsvCmcProcessFilesConsumer extractChartAsFragmentCsvCmcProcessFilesConsumer,
+						 MergeCsvsFilesForDayCmcProcessFilesConsumer mergeCsvsFilesForDayCmcProcessFilesConsumer) {
 		this.stqProcessFilesConsumer = stqProcessFilesConsumer;
-		this.cmcProcessFilesConsumer = cmcProcessFilesConsumer;
+		this.preprocessingCmcProcessFilesConsumer = preprocessingCmcProcessFilesConsumer;
+		this.extractChartAsFragmentCsvCmcProcessFilesConsumer = extractChartAsFragmentCsvCmcProcessFilesConsumer;
+		this.mergeCsvsFilesForDayCmcProcessFilesConsumer = mergeCsvsFilesForDayCmcProcessFilesConsumer;
 	}
 
 	//@Scheduled(fixedRate = 60 * 1000)
@@ -96,8 +101,8 @@ public class MainScheduler {
 			log.info("The time is now {}", dateFormat.format(new Date()));
 			processStqFiles();
 			processPngRenameCmcFiles();
-			processDataExtractCmcFiles();
-			processCsvMergeCmcFiles();
+			//processDataExtractCmcFiles();
+			//processCsvMergeCmcFiles();
 		}
 	}
 
@@ -114,7 +119,7 @@ public class MainScheduler {
 		checkDirectory(cmcProcRenamingDirectory, DIR_CMC_PROC_RENAMING);
 		checkDirectory(cmcOutRenamedDirectory, DIR_CMC_OUT_RENAMED);
 		log.debug(cmcInRawDirectory);
-		//processFiles(cmcInRawDirectory, cmcProcRenamingDirectory, cmcOutRenamedDirectory, newConsumer);
+		processFiles(cmcInRawDirectory, cmcProcRenamingDirectory, cmcOutRenamedDirectory, preprocessingCmcProcessFilesConsumer);
 	}
 
 	private void processDataExtractCmcFiles() {
@@ -122,7 +127,7 @@ public class MainScheduler {
 		checkDirectory(cmcProcExtractingDirectory, DIR_CMC_PROC_EXTRACTING);
 		checkDirectory(cmcOutExtractedDirectory, DIR_CMC_OUT_EXTRACTED);
 		log.debug(cmcInExtractDirectory);
-		//processFiles(cmcInExtractDirectory, cmcProcExtractingDirectory, cmcOutExtractedDirectory, newConsumer);
+		processFiles(cmcInExtractDirectory, cmcProcExtractingDirectory, cmcOutExtractedDirectory, extractChartAsFragmentCsvCmcProcessFilesConsumer);
 	}
 
 	private void processCsvMergeCmcFiles() {
@@ -130,7 +135,7 @@ public class MainScheduler {
 		checkDirectory(cmcProcMergingDirectory, DIR_CMC_PROC_MERGING);
 		checkDirectory(cmcOutMergedDirectory, DIR_CMC_OUT_MERGED);
 		log.debug(cmcInFragmentedDirectory);
-		//processFiles(cmcInFragmentedDirectory, cmcProcMergingDirectory, cmcOutMergedDirectory, newConsumer);
+		processFiles(cmcInFragmentedDirectory, cmcProcMergingDirectory, cmcOutMergedDirectory, mergeCsvsFilesForDayCmcProcessFilesConsumer);
 	}
 
 	private void processFiles(String inDirectory,

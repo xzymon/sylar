@@ -15,10 +15,10 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 // dedykowany, kontrolowany zestaw faz - niezależny od produkcyjnego application.properties.
 // spacja wokół jednego '|' jest celowa: weryfikuje też .map(String::trim) w @PostConstruct
 @TestPropertySource(properties = "cmc.processing.activated.maior.phases=recognize raw png | rename png|read chart")
-class CandleCmcBufferedImageProcessingService_ActivatedMaiorPhasesTest {
+class ExtractCandlesBufferedImageCmcProcessingService_ActivatedMaiorPhasesTest {
 
 	@Autowired
-	private CandleCmcBufferedImageProcessingService service;
+	private ExtractCandlesBufferedImageCmcProcessingService service;
 
 	@Test
 	void activatedMaiorPhasesParsedFromProperty() {

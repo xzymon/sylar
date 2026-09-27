@@ -1,6 +1,6 @@
 package com.xzymon.sylar.constants;
 
-public class StandartDayTimePoint {
+public class StandardDayTimePoint {
 	public static final String O_CLOCK_4 = "4:00";
 	public static final String O_CLOCK_8 = "8:00";
 	public static final String O_CLOCK_12 = "12:00";

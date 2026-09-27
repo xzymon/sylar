@@ -1,6 +1,7 @@
 package com.xzymon.sylar.constants;
 
 public enum UIVersion {
+	V00("00"),	// when can't detect version
 	V01("01"),
 	V02("02"),
 	V03("03"),

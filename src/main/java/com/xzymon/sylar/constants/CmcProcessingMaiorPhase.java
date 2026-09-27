@@ -6,10 +6,10 @@ public enum CmcProcessingMaiorPhase {
 	RENAME_PNG("rename png"),
 	LOAD_RENAMED_PNG("load renamed png"),
 	READ_CHART("read chart"),
-	PREPARE_SINGLE_CSV_OUTPUT("prepare single csv output"),
-	PRODUCE_CSV("produce csv"),
-	LOAD_SINGLE_CSV("load single csv"),
-	LOAD_MANY_CSV("load many csv"),
+	PREPARE_FRAGMENT_CSV_OUTPUT("prepare fragment csv output"),
+	PRODUCE_FRAGMENT_CSV("produce fragment csv"),
+	LOAD_FRAGMENT_CSV("load fragment csv"),
+	LOAD_MANY_CSVS("load many csvs"),
 	MERGE_CSVS("merge csvs"),
 	SAFE_DAILY_CSV("safe daily csv")
 	;

@@ -1,5 +1,5 @@
 #!/bin/bash
-# iPad-cmc-extractor
+# iPad-cmc-extractor_v01
 
 # Stałe określające parametry
 EXPECTED_WIDTH=2732
@@ -11,7 +11,7 @@ CROP_HEIGHT=1475
 CROP_X=10
 CROP_Y=414
 
-IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr
+IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v01
 
 OUTPUT_SUFFIX="_narrow_values"
 
@@ -96,40 +96,40 @@ crop_image() {
 }
 
 # STANDARD_FULL_IMAGE
-crop_image "${OUTPUT_DIR_PATH}" "standardFullImage.${EXTENSION}" 0 2732 2048 0 1000
+crop_image "${OUTPUT_DIR_PATH}" "00_standardFullImage.${EXTENSION}" 0 2732 2048 0 1000
 
 # SNAPSHOT_DATETIME
-crop_image "${OUTPUT_DIR_PATH}" "snapshotDateTime.${EXTENSION}" 9 300 37 33 1001
+crop_image "${OUTPUT_DIR_PATH}" "01_snapshotDateTime.${EXTENSION}" 9 300 37 33 1001
 
 # NOT_CHART_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "notChartMarker.${EXTENSION}" 77 90 120 35 1002
+crop_image "${OUTPUT_DIR_PATH}" "02_notChartMarker.${EXTENSION}" 77 90 120 35 1002
 
 # VALOR_NAME
-crop_image "${OUTPUT_DIR_PATH}" "valorName.${EXTENSION}" 165 182 201 30 1003
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 165 182 201 30 1003
 
 # NARROW_TOOLBOX_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1004
+crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1004
 
 # WIDE_TOOLBOX_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1005
+crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1005
 
 # INTERVAL_LINE_1
-crop_image "${OUTPUT_DIR_PATH}" "intervalLine1.${EXTENSION}" 1941 101 1963 66 1006
+crop_image "${OUTPUT_DIR_PATH}" "30_intervalLine1.${EXTENSION}" 1941 101 1963 66 1006
 
 # INTERVAL_LINE_2
-crop_image "${OUTPUT_DIR_PATH}" "intervalLine2.${EXTENSION}" 1974 113 1991 66 1007
+crop_image "${OUTPUT_DIR_PATH}" "31_intervalLine2.${EXTENSION}" 1974 113 1991 66 1007
 
 # INTERVAL_OPTIONS
-crop_image "${OUTPUT_DIR_PATH}" "intervalOptions.${EXTENSION}" 1906 81 1926 22 1008
+crop_image "${OUTPUT_DIR_PATH}" "40_intervalOptions.${EXTENSION}" 1906 81 1926 22 1008
 
 # DEFAULT_NARROW_TOOLBOX_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "defaultNarrowToolboxValuesFrame.${EXTENSION}" 414 1738 1889 10 1009
+crop_image "${OUTPUT_DIR_PATH}" "50_defaultNarrowToolboxValuesFrame.${EXTENSION}" 414 1738 1889 10 1009
 
 # DEFAULT_WIDE_TOOLBOX_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "defaultWideToolboxValuesFrame.${EXTENSION}" 414 2618 1889 10 1010
+crop_image "${OUTPUT_DIR_PATH}" "51_defaultWideToolboxValuesFrame.${EXTENSION}" 414 2618 1889 10 1010
 
 # DEFAULT_NARROW_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "defaultNarrowValuesFrame.${EXTENSION}" 414 1738 1989 10 1011
+crop_image "${OUTPUT_DIR_PATH}" "60_defaultNarrowValuesFrame.${EXTENSION}" 414 1738 1989 10 1011
 
 # DEFAULT_WIDE_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "defaultWideValuesFrame.${EXTENSION}" 414 2618 1989 10 1012
+crop_image "${OUTPUT_DIR_PATH}" "61_defaultWideValuesFrame.${EXTENSION}" 414 2618 1989 10 1012

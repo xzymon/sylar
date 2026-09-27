@@ -9,7 +9,7 @@ import java.util.Map;
 /**
  * Provides frame coordinates for CMC from version 01 to 03.
  */
-public class CmcVersion01FrameCoordsProvider {
+public class CmcVersion01FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords STANDARD_FULL_IMAGE = new FrameCoords(0, 2732, 2048, 0);
 
 	public static final FrameCoords SNAPSHOT_DATETIME = new FrameCoords(9, 300, 37, 33);
@@ -46,19 +46,19 @@ public class CmcVersion01FrameCoordsProvider {
 		FRAME_COORDS_MAP.put(FrameCoordsNames.DEFAULT_WIDE_VALUES_FRAME, DEFAULT_WIDE_VALUES_FRAME);
 	}
 
-	public static FrameCoords getFrameCoords(String name) {
+	public FrameCoords getFrameCoords(String name) {
 		return FRAME_COORDS_MAP.get(name);
 	}
 
-	public static boolean containsFrameCoords(String name) {
+	public boolean containsFrameCoords(String name) {
 		return FRAME_COORDS_MAP.containsKey(name);
 	}
 
-	public static FrameCoords getFrameCoordsOrDefault(String name, FrameCoords defaultValue) {
+	public FrameCoords getFrameCoordsOrDefault(String name, FrameCoords defaultValue) {
 		return FRAME_COORDS_MAP.getOrDefault(name, defaultValue);
 	}
 
-	public static Map<String, FrameCoords> getFrameCoordsMap() {
+	public Map<String, FrameCoords> getFrameCoordsMap() {
 		return Collections.unmodifiableMap(FRAME_COORDS_MAP);
 	}
 }

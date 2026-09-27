@@ -2,7 +2,9 @@ package com.xzymon.sylar.model;
 
 import com.xzymon.sylar.constants.Interval;
 import com.xzymon.sylar.constants.UIVersion;
+import com.xzymon.sylar.constants.framecoords.FrameCoordsProvider;
 import com.xzymon.sylar.helper.CmcPartialCandlePresenceRegister;
+import com.xzymon.sylar.helper.ExtractedTagObject;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -11,6 +13,8 @@ import java.util.*;
 @Data
 public class CmcRawDataContainer {
     private String sourceFileName;
+
+    private Map<String, ExtractedTagObject> extractedMetadataMap;
 
     private FrameCoords valuesFrame;                     //granice wykresu notowań
     private boolean valuesFrameFlag;
@@ -32,11 +36,15 @@ public class CmcRawDataContainer {
     private boolean narrowFlag;
     private boolean wideFlag;
 
-    private UIVersion uiVersion = UIVersion.V01;
+    private UIVersion uiVersion = UIVersion.V00;
+    private FrameCoordsProvider frameCoordsProvider;
 
     private String dateTimePartForPNGFileRenamingMode;
     private Interval interval;
     private String snapshotDateTimeBasedFileNameForPNGFileRenamingMode;
+
+    private String transferOrdinalNumber;
+    private String snapshotOrdinalNumber;
 
     private FrameCoords valorNameFC;
     private TextPixelFlattenedArea valorNameArea;        //nazwa waloru - obszar obrazu do ekstrakcji tekstu
