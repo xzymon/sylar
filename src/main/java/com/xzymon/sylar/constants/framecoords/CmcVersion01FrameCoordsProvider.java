@@ -6,14 +6,13 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 
-/**
- * Provides frame coordinates for CMC from version 01 to 03.
- */
 public class CmcVersion01FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords STANDARD_FULL_IMAGE = new FrameCoords(0, 2732, 2048, 0);
 
 	public static final FrameCoords SNAPSHOT_DATETIME = new FrameCoords(9, 300, 37, 33);
-	public static final FrameCoords NOT_CHART_MARKER = new FrameCoords(77, 90, 120, 35);
+	public static final FrameCoords CHART_MARKER = new FrameCoords(77, 164, 120, 35);
+	public static final FrameCoords APP_NOT_CHART_MARKER = new FrameCoords(77, 90, 120, 35);
+
 	public static final FrameCoords VALOR_NAME = new FrameCoords(165, 182, 201, 30);
 	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1910, 119, 1940, 89);
 	public static final FrameCoords WIDE_TOOLBOX_MARKER = new FrameCoords(1910, 163, 1940, 133);
@@ -33,7 +32,8 @@ public class CmcVersion01FrameCoordsProvider implements FrameCoordsProvider {
 	static {
 		FRAME_COORDS_MAP.put(FrameCoordsNames.STANDARD_FULL_IMAGE, STANDARD_FULL_IMAGE);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.SNAPSHOT_DATETIME, SNAPSHOT_DATETIME);
-		FRAME_COORDS_MAP.put(FrameCoordsNames.NOT_CHART_MARKER, NOT_CHART_MARKER);
+		FRAME_COORDS_MAP.put(FrameCoordsNames.CHART_MARKER, CHART_MARKER);
+		FRAME_COORDS_MAP.put(FrameCoordsNames.APP_NOT_CHART_MARKER, APP_NOT_CHART_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.VALOR_NAME, VALOR_NAME);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.NARROW_TOOLBOX_MARKER, NARROW_TOOLBOX_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.WIDE_TOOLBOX_MARKER, WIDE_TOOLBOX_MARKER);

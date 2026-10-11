@@ -96,40 +96,57 @@ crop_image() {
 }
 
 # STANDARD_FULL_IMAGE
+#           $1                   $2                                 $3 $4  $5   $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "00_standardFullImage.${EXTENSION}" 0 2732 2048 0 1000
 
-# SNAPSHOT_DATETIME
+# SNAPSHOT_DATETIME      C_X=33    C_Y=9    C_W=268    C_H=29
+#           $1                   $2                                $3 $4 $5 $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "01_snapshotDateTime.${EXTENSION}" 9 300 37 33 1001
 
-# NOT_CHART_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "02_notChartMarker.${EXTENSION}" 77 90 120 35 1002
+# CHART_MARKER      C_X=35    C_Y=77    C_W=130    C_H=44   : if chart : napis to "G…we"
+#           $1                   $2                              $3 $4 $5  $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 77 164 120 35 1002
 
-# VALOR_NAME
-crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 165 182 201 30 1003
+# APP_NOT_CHART_MARKER      C_X=35    C_Y=77    C_W=130    C_H=44   : if app_not_chart : symbol aplikacji (okienko z menu po lewej)
+#           $1                   $2                              $3 $4 $5  $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 77 90 120 35 1003
 
-# NARROW_TOOLBOX_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1004
+# VALOR_NAME      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                         $3  $4  $5  $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 165 182 201 30 1010
 
-# WIDE_TOOLBOX_MARKER
-crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1005
+# NARROW_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                   $3   $4  $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1011
 
-# INTERVAL_LINE_1
-crop_image "${OUTPUT_DIR_PATH}" "30_intervalLine1.${EXTENSION}" 1941 101 1963 66 1006
+# WIDE_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                 $3   $4  $5   $6  $7
+crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1020
 
-# INTERVAL_LINE_2
-crop_image "${OUTPUT_DIR_PATH}" "31_intervalLine2.${EXTENSION}" 1974 113 1991 66 1007
+# INTERVAL_LINE_1      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                             $3   $4  $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "30_intervalLine1.${EXTENSION}" 1941 101 1963 66 1030
 
-# INTERVAL_OPTIONS
-crop_image "${OUTPUT_DIR_PATH}" "40_intervalOptions.${EXTENSION}" 1906 81 1926 22 1008
+# INTERVAL_LINE_2      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                             $3   $4  $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "31_intervalLine2.${EXTENSION}" 1974 113 1991 66 1031
 
-# DEFAULT_NARROW_TOOLBOX_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "50_defaultNarrowToolboxValuesFrame.${EXTENSION}" 414 1738 1889 10 1009
+# INTERVAL_OPTIONS      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                               $3   $4 $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "40_intervalOptions.${EXTENSION}" 1906 81 1926 22 1040
 
-# DEFAULT_WIDE_TOOLBOX_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "51_defaultWideToolboxValuesFrame.${EXTENSION}" 414 2618 1889 10 1010
+# DEFAULT_NARROW_TOOLBOX_VALUES_FRAME      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                               $3  $4   $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "50_defaultNarrowToolboxValuesFrame.${EXTENSION}" 414 1738 1889 10 1050
 
-# DEFAULT_NARROW_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "60_defaultNarrowValuesFrame.${EXTENSION}" 414 1738 1989 10 1011
+# DEFAULT_WIDE_TOOLBOX_VALUES_FRAME      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                             $3  $4   $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "51_defaultWideToolboxValuesFrame.${EXTENSION}" 414 2618 1889 10 1051
 
-# DEFAULT_WIDE_VALUES_FRAME
-crop_image "${OUTPUT_DIR_PATH}" "61_defaultWideValuesFrame.${EXTENSION}" 414 2618 1989 10 1012
+# DEFAULT_NARROW_VALUES_FRAME      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                        $3  $4   $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "60_defaultNarrowValuesFrame.${EXTENSION}" 414 1738 1989 10 1060
+
+# DEFAULT_WIDE_VALUES_FRAME      C_X=    C_Y=    C_W=    C_H=
+#           $1                   $2                                      $3  $4   $5   $6 $7
+crop_image "${OUTPUT_DIR_PATH}" "61_defaultWideValuesFrame.${EXTENSION}" 414 2618 1989 10 1061
