@@ -13,7 +13,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -27,6 +26,8 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import static com.xzymon.sylar.config.SylarLogs.PHASE;
 
 @Service
 @Slf4j
@@ -82,15 +83,15 @@ public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProce
 		**/
 
 		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.LOAD_RENAMED_PNG)) {
-			log.info("PHASE: ----> CmcProcessingMaiorPhase.LOAD_RENAMED_PNG");
+			PHASE.info("----> CmcProcessingMaiorPhase.LOAD_RENAMED_PNG");
 			reconstructFromPNG(rawDataContainer);
 		}
 
 		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.READ_CHART)) {
-			log.info("PHASE: ----> CmcProcessingMaiorPhase.READ_CHART");
+			PHASE.info("----> CmcProcessingMaiorPhase.READ_CHART");
 
 			FrameCoords frameCoords;
-			if (!rawDataContainer.isNotChart()) {
+			if (!rawDataContainer.isAppNotChart()) {
 				log.debug("!rawDataContainer.isNotChart()");
 				if (rawDataContainer.isToolboxFlag()) {
 					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag()");
@@ -161,7 +162,7 @@ public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProce
 		// wariant 'not chart' - nie jest to wykres
 		Matcher notChartMatcher = RENAMED_NOT_CHART_PNG_PATTERN.matcher(sourceFileName);
 		if (notChartMatcher.matches()) {
-			rawDataContainer.setNotChart(true);
+			rawDataContainer.setAppNotChart(true);
 			reconstructUiVersion(rawDataContainer, notChartMatcher.group("uiVersion"));
 			rawDataContainer.setDateTimePartForPNGFileRenamingMode(notChartMatcher.group("datePart"));
 			log.info("reconstructFromPNG: zrekonstruowano stan z nazwy pliku 'not chart': {}", sourceFileName);
@@ -175,7 +176,7 @@ public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProce
 			return;
 		}
 
-		rawDataContainer.setNotChart(false);
+		rawDataContainer.setAppNotChart(false);
 		reconstructValorName(rawDataContainer, chartMatcher.group("valor"));
 		reconstructInterval(rawDataContainer, chartMatcher.group("interval"));
 		reconstructUiVersion(rawDataContainer, chartMatcher.group("uiVersion"));

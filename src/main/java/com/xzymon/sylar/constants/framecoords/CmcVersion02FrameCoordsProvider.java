@@ -10,7 +10,7 @@ public class CmcVersion02FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords STANDARD_FULL_IMAGE = new FrameCoords(0, 2732, 2048, 0);
 
 	public static final FrameCoords SNAPSHOT_DATETIME = new FrameCoords(9, 300, 37, 33);
-	public static final FrameCoords CHART_MARKER = new FrameCoords(77, 164, 120, 35);
+	public static final FrameCoords CHART_MARKER = new FrameCoords(81, 157, 121, 48);
 	public static final FrameCoords APP_NOT_CHART_MARKER = new FrameCoords(77, 90, 120, 35);
 
 	public static final FrameCoords VALOR_NAME = new FrameCoords(165, 182, 201, 30);

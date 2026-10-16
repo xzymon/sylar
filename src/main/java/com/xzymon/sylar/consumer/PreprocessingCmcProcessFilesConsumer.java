@@ -17,6 +17,8 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 
+import static com.xzymon.sylar.config.SylarLogs.PHASE;
+
 @Component
 @Slf4j
 public class PreprocessingCmcProcessFilesConsumer implements ProcessFilesConsumer {
@@ -36,7 +38,7 @@ public class PreprocessingCmcProcessFilesConsumer implements ProcessFilesConsume
 			String nameForMovedFile = rawDataContainer.getSourceFileName();
 			if (imageProcessingService.hasActivatedMaiorPhase(CmcProcessingMaiorPhase.RENAME_PNG)) {
 				//FIXME: bieda-kod - to nie powinno być w tym miejscu, logika powinna być raczej w serwisie
-				log.info("PHASE: ----> CmcProcessingMaiorPhase.RENAME_PNG");
+				PHASE.info("----> CmcProcessingMaiorPhase.RENAME_PNG");
 				nameForMovedFile = rawDataContainer.getSnapshotDateTimeBasedFileNameForPNGFileRenamingMode();
 			}
 			moveFile(pathsDto.getPathToInputFile(), pathsDto.getProcDirectory(), nameForMovedFile);

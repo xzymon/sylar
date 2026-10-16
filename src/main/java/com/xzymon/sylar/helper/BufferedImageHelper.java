@@ -10,6 +10,8 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.util.Map;
 
+import static com.xzymon.sylar.config.SylarLogs.IMAGE_PIXELS;
+
 @Slf4j
 public class BufferedImageHelper {
 
@@ -47,6 +49,7 @@ public class BufferedImageHelper {
 	}
 
 	public static String detectTrimmedCharsAndRun(int[] scannedVertically, TextPixelFlattenedArea tpfArea, Map<Integer, Integer> colorsReplacementMap, DetectedTrimmedShapePredicate predicate) {
+		IMAGE_PIXELS.info("detectTrimmedCharsAndRun: [{}]; [{}x{}] with {}", scannedVertically.length, tpfArea.getXLength(), tpfArea.getYLength(), predicate.getClass());
 		return detectTrimmedCharsAndRun(scannedVertically, tpfArea.getPixelArea(), tpfArea.getXLength(), tpfArea.getYLength(), colorsReplacementMap,  predicate);
 	}
 

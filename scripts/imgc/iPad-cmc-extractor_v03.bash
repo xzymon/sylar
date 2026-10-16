@@ -111,7 +111,7 @@ crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 77 164 120 35 1002
 #           $1                   $2                              $3 $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
 
-# VALOR_NAME      C_X=    C_Y=    C_W=    C_H=
+# VALOR_NAME      C_X=30    C_Y=165    C_W=153    C_H=37
 #           $1                   $2                         $3  $4  $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 165 182 201 30 1010
 

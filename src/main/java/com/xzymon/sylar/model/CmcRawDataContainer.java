@@ -25,9 +25,13 @@ public class CmcRawDataContainer {
     private FrameCoords snapshotDateTimeFC;
     private TextPixelFlattenedArea snapshotDateTimeArea;
 
-    private FrameCoords notChartMarkerFC;                 //obszar po którym sprawdzam czy to jednak nie jest wykres
-    private TextPixelFlattenedArea notChartMarkerArea;
-    private boolean isNotChart;
+    private FrameCoords chartMarkerFC;                   //obszar po którym sprawdzam czy to jest wykres
+    private TextPixelFlattenedArea chartMarkerArea;
+    private boolean isChart;                             //flaga informująca czy obraz jest wykresem
+
+    private FrameCoords appNotChartMarkerFC;             //obszar po którym sprawdzam czy to jest apka ale nie wykres
+    private TextPixelFlattenedArea appNotChartMarkerArea;
+    private boolean isAppNotChart;                       //flaga informująca czy obraz jest z apki ale nie jest wykresem
 
     private FrameCoords toolboxMarkerFC;                 //obszar po którym sprawdzam czy wykres ma wyświetlone narzędzia rysowania
     private TextPixelFlattenedArea toolboxMarkerArea;
@@ -83,9 +87,12 @@ public class CmcRawDataContainer {
         this.valueVLBuckets = new ArrayList<>();
         this.snapshotDateTimeFC = new FrameCoords();
         this.snapshotDateTimeArea = new TextPixelFlattenedArea();
-        this.notChartMarkerFC = new FrameCoords();
-        this.notChartMarkerArea = new TextPixelFlattenedArea();
-        this.isNotChart = false;
+        this.chartMarkerFC = new FrameCoords();
+        this.chartMarkerArea = new TextPixelFlattenedArea();
+        this.isChart = false;
+        this.appNotChartMarkerFC = new FrameCoords();
+        this.appNotChartMarkerArea = new TextPixelFlattenedArea();
+        this.isAppNotChart = false;
 
         this.toolboxMarkerFC = new FrameCoords();
         this.toolboxMarkerArea = new TextPixelFlattenedArea();
@@ -114,5 +121,25 @@ public class CmcRawDataContainer {
         this.descCoreMap = new HashMap<>();
         this.descExtremalMap = new HashMap<>();
         this.candles = new ArrayList<>();
+    }
+
+    public boolean isUiVersion01() {
+        return UIVersion.V01 == this.uiVersion;
+    }
+
+    public boolean isUiVersion02() {
+        return UIVersion.V02 == this.uiVersion;
+    }
+
+    public boolean isUiVersion03() {
+        return UIVersion.V03 == this.uiVersion;
+    }
+
+    public boolean isUiVersion04() {
+        return UIVersion.V04 == this.uiVersion;
+    }
+
+    public boolean isUiVersion05() {
+        return UIVersion.V05 == this.uiVersion;
     }
 }

@@ -1,7 +1,9 @@
 package com.xzymon.sylar.scheduling;
 
+import com.xzymon.sylar.constants.marker.MarkerCharacter;
 import com.xzymon.sylar.consumer.*;
 import com.xzymon.sylar.helper.PathsDto;
+import com.xzymon.sylar.helper.PrintHelper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
@@ -103,7 +105,13 @@ public class MainScheduler {
 			processPngRenameCmcFiles();
 			//processDataExtractCmcFiles();
 			//processCsvMergeCmcFiles();
+		} else {
+			testMode();
 		}
+	}
+
+	private void testMode() {
+		PrintHelper.printShapeHumanReadable(51, 43, MarkerCharacter.APP_NOT_CHART_MARKER_H43_W51_A);
 	}
 
 	private void processStqFiles() {
