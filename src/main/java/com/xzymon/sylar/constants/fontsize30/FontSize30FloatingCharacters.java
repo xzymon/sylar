@@ -12,6 +12,7 @@ public class FontSize30FloatingCharacters {
 	public static final Map<int[], String> WIDTH_6_MAP = new HashMap<>();
 	public static final Map<int[], String> WIDTH_26_MAP = new HashMap<>();
 	public static final Map<int[], String> WIDTH_49_MAP = new HashMap<>();
+	public static final Map<int[], String> WIDTH_109_MAP = new HashMap<>();
 
 	public static final Map<Integer, Map<int[], String>> WIDTHS_MAP = new HashMap<>();
 
@@ -20,6 +21,7 @@ public class FontSize30FloatingCharacters {
 		WIDTHS_MAP.put(6, WIDTH_6_MAP);
 		WIDTHS_MAP.put(26, WIDTH_26_MAP);
 		WIDTHS_MAP.put(49, WIDTH_49_MAP);
+		WIDTHS_MAP.put(109, WIDTH_109_MAP);
 
 		WIDTH_5_MAP.put(FontSize30Width05.MONO_SPECIAL_CHARACTER_DOT_W5_A, ".");
 

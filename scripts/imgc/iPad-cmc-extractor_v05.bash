@@ -11,7 +11,7 @@ CROP_HEIGHT=1475
 CROP_X=10
 CROP_Y=414
 
-IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v05
+IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v04
 
 OUTPUT_SUFFIX="_narrow_values"
 
@@ -107,21 +107,25 @@ crop_image "${OUTPUT_DIR_PATH}" "01_snapshotDateTime.${EXTENSION}" 9 300 37 33 1
 #           $1                   $2                           $3  $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 126 92 169 35 1002
 
-# APP_NOT_CHART_MARKER      C_X=570    C_Y=86    C_W=56    C_H=44   : if app_not_chart : symbol aplikacji (okienko z menu po lewej - jak w v04)
+# APP_NOT_CHART_MARKER      C_X=570    C_Y=86    C_W=56    C_H=44   : if app_not_chart : symbol aplikacji (okienko z menu po lewej - ale inne niż dla v03)
 #           $1                   $2                              $3 $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
 
-# VALOR_NAME      C_X=    C_Y=    C_W=    C_H=
+# VALOR_NAME      C_X=30    C_Y=166    C_W=153    C_H=33
 #           $1                   $2                         $3  $4  $5  $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 165 182 201 30 1010
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 166 182 198 30 1010
 
-# NARROW_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
+# NARROW_TOOLBOX_MARKER      C_X=89    C_Y=1910    C_W=31    C_H=31
 #           $1                   $2                                   $3   $4  $5   $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1011
 
 # WIDE_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
 #           $1                   $2                                 $3   $4  $5   $6  $7
 crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1020
+
+# ANALYSIS_DRAWING_MARKER      C_X=198    C_Y=1787    C_W=54    C_H=42
+#           $1                   $2                                     $3   $4  $5   $6  $7
+crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1787 251 1828 198 1021
 
 # INTERVAL_LINE_1      C_X=    C_Y=    C_W=    C_H=
 #           $1                   $2                             $3   $4  $5   $6 $7
@@ -131,7 +135,7 @@ crop_image "${OUTPUT_DIR_PATH}" "30_intervalLine1.${EXTENSION}" 1941 101 1963 66
 #           $1                   $2                             $3   $4  $5   $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "31_intervalLine2.${EXTENSION}" 1974 113 1991 66 1031
 
-# INTERVAL_OPTIONS      C_X=    C_Y=    C_W=    C_H=
+# INTERVAL_OPTIONS      C_X=22    C_Y=1906    C_W=60    C_H=21
 #           $1                   $2                               $3   $4 $5   $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "40_intervalOptions.${EXTENSION}" 1906 81 1926 22 1040
 

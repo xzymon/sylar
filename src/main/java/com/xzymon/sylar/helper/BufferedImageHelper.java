@@ -4,6 +4,7 @@ import com.xzymon.sylar.model.FrameCoords;
 import com.xzymon.sylar.model.PixelShapeContainer;
 import com.xzymon.sylar.model.TextPixelFlattenedArea;
 import com.xzymon.sylar.predicate.DetectedTrimmedShapePredicate;
+import com.xzymon.sylar.predicate.PrintTrimmedMonoShapePredicate;
 import lombok.extern.slf4j.Slf4j;
 
 import java.awt.image.BufferedImage;
@@ -14,6 +15,10 @@ import static com.xzymon.sylar.config.SylarLogs.IMAGE_PIXELS;
 
 @Slf4j
 public class BufferedImageHelper {
+
+	public static int getPixel(int x, int y, BufferedImage image) {
+		return image.getRGB(x, y);
+	}
 
 	public static int[] extractPixelsFromFrame(FrameCoords frameCoords, BufferedImage image) throws IOException {
 		BufferedImage subimage = image.getSubimage(frameCoords.getLeft(), frameCoords.getTop(), frameCoords.getRight() - frameCoords.getLeft(), frameCoords.getBottom() - frameCoords.getTop());
@@ -90,7 +95,7 @@ public class BufferedImageHelper {
 			if (detected && i ==  scannedVertically.length - 1) {
 				charactersCount++;
 				detected = false;
-				//printArea(new PixelSubarea(startPointer, i-startPointer+1, pixelArray, arrWidth, arrHeight, "Character " + charactersCount));
+				//new PrintTrimmedMonoShapePredicate().test(new PixelShapeContainer(startPointer, i-startPointer+1, pixelArray, arrWidth, arrHeight, "Character " + charactersCount, sharedSB, colorsReplacementMap));
 				boolean predicateResult = predicate.test(new PixelShapeContainer(startPointer, i-startPointer+1, pixelArray, arrWidth, arrHeight, "Character " + charactersCount, sharedSB, colorsReplacementMap));
 				if (!predicateResult) {
 					throw new RuntimeException("While processing detected trimmed character " + charactersCount + " at " + startPointer + " to " + (i-startPointer+1));

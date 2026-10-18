@@ -9,6 +9,7 @@ public class FrameCoordsNames {
 	public static final String VALOR_NAME = "valorName";
 	public static final String NARROW_TOOLBOX_MARKER = "narrowToolboxMarker";
 	public static final String WIDE_TOOLBOX_MARKER = "wideToolboxMarker";
+	public static final String ANALYSIS_DRAWING_MARKER = "analysisDrawingMarker";
 
 	public static final String INTERVAL_LINE_1 = "intervalLine1";
 	public static final String INTERVAL_LINE_2 = "intervalLine2";

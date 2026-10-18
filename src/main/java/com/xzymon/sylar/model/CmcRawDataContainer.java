@@ -40,6 +40,10 @@ public class CmcRawDataContainer {
     private boolean narrowFlag;
     private boolean wideFlag;
 
+    private FrameCoords analysisDrawingMarkerFC;         //obszar po którym sprawdzam czy wykres ma wyświetlone narzędzia analizy technicznej
+    private TextPixelFlattenedArea analysisDrawingMarkerArea;
+    private boolean analysisDrawingFlag;
+
     private UIVersion uiVersion = UIVersion.V00;
     private FrameCoordsProvider frameCoordsProvider;
 
@@ -101,6 +105,10 @@ public class CmcRawDataContainer {
         this.narrowFlag = false;
         this.wideFlag = false;
 
+        this.analysisDrawingMarkerFC = new FrameCoords();
+        this.analysisDrawingMarkerArea = new TextPixelFlattenedArea();
+        this.analysisDrawingFlag = false;
+
         this.snapshotDateTimeBasedFileNameForPNGFileRenamingMode = null;                     //bieda kod - ale niech będzie jawne że domyślnie null
         this.valorNameFC = new FrameCoords();
         this.valorNameArea = new TextPixelFlattenedArea();
@@ -141,5 +149,9 @@ public class CmcRawDataContainer {
 
     public boolean isUiVersion05() {
         return UIVersion.V05 == this.uiVersion;
+    }
+
+    public boolean isUiVersion06() {
+        return UIVersion.V06 == this.uiVersion;
     }
 }

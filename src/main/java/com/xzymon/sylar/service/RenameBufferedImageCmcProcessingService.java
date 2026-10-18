@@ -2,12 +2,11 @@ package com.xzymon.sylar.service;
 
 import com.xzymon.sylar.constants.*;
 import com.xzymon.sylar.constants.framecoords.*;
-import com.xzymon.sylar.constants.marker.MarkerCharacter;
+import com.xzymon.sylar.constants.marker.MarkerHeight30Character;
+import com.xzymon.sylar.constants.marker.MarkerHeight42Character;
+import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
 import com.xzymon.sylar.exception.IntervalExtractException;
-import com.xzymon.sylar.helper.BufferedImageHelper;
-import com.xzymon.sylar.helper.ColorReplacementHelper;
-import com.xzymon.sylar.helper.ExtractedTagObject;
-import com.xzymon.sylar.helper.MetadataPngFileHelper;
+import com.xzymon.sylar.helper.*;
 import com.xzymon.sylar.model.CmcRawDataContainer;
 import com.xzymon.sylar.model.FrameCoords;
 import com.xzymon.sylar.model.TextPixelFlattenedArea;
@@ -21,20 +20,20 @@ import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import static com.xzymon.sylar.config.SylarLogs.PHASE;
-import static com.xzymon.sylar.config.SylarLogs.TEXT_DETECT;
+import static com.xzymon.sylar.config.SylarLogs.*;
 
 @Service
 @Slf4j
 public class RenameBufferedImageCmcProcessingService implements CmcProcessingService, BufferedImageCmcProcessingService {
 	private static final String UI_VERSION_01_02_CHART_TEXT = "G...we";
-	private static final String UI_VERSION_03_CHART_TEXT = "Gotowe";
+	private static final String UI_VERSION_03_04_CHART_TEXT = "Gotowe";
 
 
 	@Value("${default.year}")
@@ -67,6 +66,7 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 	public CmcRawDataContainer extractRawDataFromImage(BufferedImage image, Map<String, ExtractedTagObject> metadataMap, Path inputPath) throws IOException {
 		CmcRawDataContainer rawDataContainer = new CmcRawDataContainer();
 		rawDataContainer.setExtractedMetadataMap(metadataMap);
+		inspectExtractedMetadataMap(rawDataContainer);
 
 		rawDataContainer.setSourceFileName(inputPath.getFileName().toString());
 
@@ -74,11 +74,14 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			PHASE.info("----> CmcProcessingMaiorPhase.RECOGNIZE_RAW_PNG");
 
 			estimateUiVersionBasedOnSourceFileName(rawDataContainer);
+			inspectUiVersion(rawDataContainer);
 
-			extractSnapshotDateTimeAreaInDataContainer(rawDataContainer, image);
+			//extractSnapshotDateTimeAreaInDataContainer(rawDataContainer, image);
+			setSnapshotDateTimeFromImageMetadata(rawDataContainer);
 
 			determineIfIsChartMarker(rawDataContainer, image);
 			if (rawDataContainer.isChart()) {
+				PROCESS_CONTROL.info("extractRawDataFromImage: it is chart");
 
 				extractValorNameAreaInDataContainer(rawDataContainer, image);
 
@@ -95,6 +98,20 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 					determineIfIsWideToolboxMarker(rawDataContainer, image);
 					// jeżeli został wykryty toolboxMarker to ustawiamy flagę szerokiego wykresu
 					rawDataContainer.setWideFlag(rawDataContainer.isToolboxFlag());
+				}
+				if (!rawDataContainer.isNarrowFlag() && !rawDataContainer.isWideFlag()) {
+					PROCESS_CONTROL.info("extractRawDataFromImage: can this be chart technical analysis drawing? we'll see...");
+					determineIfIsAnalysisDrawingMarker(rawDataContainer, image);
+					if (rawDataContainer.isAnalysisDrawingFlag()) {
+						PROCESS_CONTROL.info("extractRawDataFromImage: yeah, it is chart technical analysis drawing");
+						if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG)) {
+							PHASE.info("----> CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG chart technical analysis drawing");
+							prepareChartTechnicalAnalysisDrawingSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
+						}
+						return rawDataContainer;
+					} else {
+						PROCESS_CONTROL.info("extractRawDataFromImage: analysis drawing flag not set");
+					}
 				}
 
 				if (rawDataContainer.isToolboxFlag()) {
@@ -120,7 +137,8 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 
 			determineIfIsAppNotChartMarker(rawDataContainer, image);
 			// dalsze pobieranie danych nie ma sensu jeżeli to jednak nie jest prawidłowy obraz z wykresem
-			if (!rawDataContainer.isAppNotChart()) {
+			// ale z przyczyn praktycznych i tak dokonujemy rozróżnienia pomiędzy plikami przedstawiającymi aplikację a wszystkimi pozostałymi
+			if (rawDataContainer.isAppNotChart()) {
 				if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG)) {
 					PHASE.info("----> CmcProcessingMaiorPhase.PREPARE_RENAMED_PNG app not chart");
 					prepareAppNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
@@ -134,6 +152,25 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		}
 
 		return rawDataContainer;
+	}
+
+	private void inspectExtractedMetadataMap(CmcRawDataContainer rawDataContainer) {
+		Map<String, ExtractedTagObject> extractedMetadataMap = rawDataContainer.getExtractedMetadataMap();
+		PROCESS_CONTROL.info("inspectExtractedMetadataMap: map contains {} entries", extractedMetadataMap.size());
+		ExtractedTagObject dateTimeOriginalTag = extractedMetadataMap.get(MetadataPngFileHelper.TAG_NAME_DATE_TIME_ORIGINAL);
+		if (dateTimeOriginalTag != null) {
+			PROCESS_CONTROL.info("inspectExtractedMetadataMap: entry [{}] exists with value [{}]", MetadataPngFileHelper.TAG_NAME_DATE_TIME_ORIGINAL, dateTimeOriginalTag.getValueString());
+		} else {
+			PROCESS_CONTROL.warn("inspectExtractedMetadataMap: entry [{}] is missing in file [{}]", MetadataPngFileHelper.TAG_NAME_DATE_TIME_ORIGINAL, MetadataPngFileHelper.extractFileName(extractedMetadataMap));
+		}
+	}
+
+	private void inspectUiVersion(CmcRawDataContainer rawDataContainer) {
+		if (rawDataContainer.getUiVersion() == null) {
+			PROCESS_CONTROL.warn("inspectUiVersion: uiVersion is null");
+		} else {
+			PROCESS_CONTROL.info("inspectUiVersion: uiVersion is [{}]", rawDataContainer.getUiVersion());
+		}
 	}
 
 	private void estimateUiVersionBasedOnSourceFileName(CmcRawDataContainer rawDataContainer) {
@@ -155,21 +192,34 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 				rawDataContainer.setFrameCoordsProvider(new CmcVersion02FrameCoordsProvider());
 				return;
 			}
-			if (transferOrdinalNumber < 26 || (transferOrdinalNumber == 26 && snapshotOrdinalNumber < 6918)) {
+			if (transferOrdinalNumber < 25) {
 				rawDataContainer.setUiVersion(UIVersion.V03);
 				rawDataContainer.setFrameCoordsProvider(new CmcVersion03FrameCoordsProvider());
 				return;
 			}
-			if (transferOrdinalNumber < 34 || (transferOrdinalNumber == 34 && snapshotOrdinalNumber < 9189)) {
+			if (transferOrdinalNumber < 26 || (transferOrdinalNumber == 26 && snapshotOrdinalNumber < 6918)) {
 				rawDataContainer.setUiVersion(UIVersion.V04);
 				rawDataContainer.setFrameCoordsProvider(new CmcVersion04FrameCoordsProvider());
 				return;
 			}
-			rawDataContainer.setUiVersion(UIVersion.V05);
-			rawDataContainer.setFrameCoordsProvider(new CmcVersion05FrameCoordsProvider());
+			if (transferOrdinalNumber < 34 || (transferOrdinalNumber == 34 && snapshotOrdinalNumber < 9189)) {
+				rawDataContainer.setUiVersion(UIVersion.V05);
+				rawDataContainer.setFrameCoordsProvider(new CmcVersion05FrameCoordsProvider());
+				return;
+			}
+			rawDataContainer.setUiVersion(UIVersion.V06);
+			rawDataContainer.setFrameCoordsProvider(new CmcVersion06FrameCoordsProvider());
 		}
 	}
 
+	private void setSnapshotDateTimeFromImageMetadata(CmcRawDataContainer rawDataContainer) {
+		LocalDateTime metadataDateTimeOriginal = MetadataPngFileHelper.extractDateTimeOriginal(rawDataContainer.getExtractedMetadataMap());
+		if (metadataDateTimeOriginal != null) {
+			rawDataContainer.setDateTimePartForPNGFileRenamingMode(DateTimeFormatter.ofPattern("yyyyMMdd").format(metadataDateTimeOriginal) + "T" + DateTimeFormatter.ofPattern("HHmmss").format(metadataDateTimeOriginal));
+		}
+	}
+
+	@Deprecated // use setSnapshotDateTimeFromImageMetadata - is more precise and faster
 	private void extractSnapshotDateTimeAreaInDataContainer(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
 		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.SNAPSHOT_DATETIME);
 		rawDataContainer.setSnapshotDateTimeFC(frameCoords);
@@ -182,7 +232,6 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, snapshotDateTimeArea, Map.of(), new FontSize17ReportingUnknownTrimmedShapePredicate());
 		TEXT_DETECT.info("extractSnapshotDateTimeAreaInDataContainer: detectedText: [{}]", detectedText);
 		snapshotDateTimeArea.setExtractedText(detectedText);
-		/*
 		String[] splitted = detectedText.split(" ");
 		if (splitted.length == 4) {
 			LocalTime localTime = LocalTime.parse(splitted[0], DateTimeFormatter.ofPattern("HH:mm"));
@@ -190,16 +239,17 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			Integer month = MonthPlMapping.MAC_MMM_TO_INT.get(splitted[3]);
 			LocalDateTime snapshotDateTime = LocalDateTime.of(defaultYearForNewFilename, month, day, localTime.getHour(), localTime.getMinute());
 			rawDataContainer.setDateTimePartForPNGFileRenamingMode(DateTimeFormatter.ofPattern("yyyyMMdd").format(snapshotDateTime) + "T" + DateTimeFormatter.ofPattern("HHmmss").format(snapshotDateTime));
-		}*/
-		LocalDateTime metadataDateTimeOriginal = MetadataPngFileHelper.extractDateTimeOriginal(rawDataContainer.getExtractedMetadataMap());
-		if (metadataDateTimeOriginal != null) {
-			rawDataContainer.setDateTimePartForPNGFileRenamingMode(DateTimeFormatter.ofPattern("yyyyMMdd").format(metadataDateTimeOriginal) + "T" + DateTimeFormatter.ofPattern("HHmmss").format(metadataDateTimeOriginal));
 		}
 	}
 
 	private static void determineIfIsChartMarker(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
 		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.CHART_MARKER);
 		rawDataContainer.setChartMarkerFC(frameCoords);
+		if (!isPixelColorAcceptableForUiVersion(rawDataContainer.getUiVersion(), frameCoords, image)) {
+			IMAGE_PIXELS.info("determineIfIsChartMarker: -> return; because not acceptable pixel color for ui version {}", rawDataContainer.getUiVersion());
+			rawDataContainer.setChart(false);
+			return;
+		}
 		TextPixelFlattenedArea chartMarkerArea = rawDataContainer.getChartMarkerArea();
 		chartMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getChartMarkerFC(), image));
 		chartMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
@@ -215,25 +265,34 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			rawDataContainer.setChart(trimmedText.equals(UI_VERSION_01_02_CHART_TEXT));
 			return;
 		}
-		if (rawDataContainer.isUiVersion03()) {
+		if (rawDataContainer.isUiVersion03() || rawDataContainer.isUiVersion04()) {
 			// szukamy tekstu "Gotowe"
 			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, chartMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize26ReportingUnknownTrimmedShapePredicate());
-			TEXT_DETECT.info("determineIfIsChartMarker {V03}: detectedText: [{}]", detectedText);
+			TEXT_DETECT.info("determineIfIsChartMarker {V03,V04}: detectedText: [{}]", detectedText);
 			String trimmedText = detectedText.trim();
-			TEXT_DETECT.info("determineIfIsChartMarker {V03}: trimmedText: [{}]", trimmedText);
+			TEXT_DETECT.info("determineIfIsChartMarker {V03,V04}: trimmedText: [{}]", trimmedText);
 			chartMarkerArea.setExtractedText(trimmedText);
-			rawDataContainer.setChart(trimmedText.equals(UI_VERSION_03_CHART_TEXT));
+			rawDataContainer.setChart(trimmedText.equals(UI_VERSION_03_04_CHART_TEXT));
 			return;
 		}
-		if (rawDataContainer.isUiVersion04() || rawDataContainer.isUiVersion05()) {
+		if (rawDataContainer.isUiVersion05() || rawDataContainer.isUiVersion06()) {
 			try {
-				String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, chartMarkerArea, Map.of(), new MarkerReportingUnknownTrimmedShapePredicate());
-				TEXT_DETECT.info("determineIfIsChartMarker {V04,V05}: detectedText: [{}] - when searching for symbol X", detectedText);
-				rawDataContainer.setChart(detectedText.equals(MarkerCharacter.CHART_X));
+				String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, chartMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight43ReportingUnknownTrimmedShapePredicate());
+				TEXT_DETECT.info("determineIfIsChartMarker {V05,V06}: detectedText: [{}] - when searching for symbol X", detectedText);
+				rawDataContainer.setChart(detectedText.equals(MarkerHeight43Character.CHART_X));
 			} catch (RuntimeException e) {
 				rawDataContainer.setChart(false);
 			}
 		}
+	}
+
+	private static boolean isPixelColorAcceptableForUiVersion(UIVersion uiVersion, FrameCoords frameCoords, BufferedImage image) {
+		return isPixelColorAcceptable(frameCoords, image, uiVersion.getChartMarkerStartPixelAcceptableCentralColor(), uiVersion.getChartMarkerStartPixelMaxAcceptableDiff());
+	}
+
+	private static boolean isPixelColorAcceptable(FrameCoords frameCoords, BufferedImage image, int acceptableCentralColor, int maxAcceptableDiff) {
+		int pixel = BufferedImageHelper.getPixel(frameCoords.getLeft(), frameCoords.getTop(), image);
+		return ColorDifferenceChecker.test(pixel, acceptableCentralColor, maxAcceptableDiff);
 	}
 
 	private static void determineIfIsAppNotChartMarker(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
@@ -245,9 +304,9 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		notChartMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(notChartMarkerArea);
 		try {
-			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, notChartMarkerArea, Map.of(), new MarkerReportingUnknownTrimmedShapePredicate());
+			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, notChartMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight43ReportingUnknownTrimmedShapePredicate());
 			TEXT_DETECT.info("determineIfIsAppNotChartMarker: detectedText: [{}]", detectedText);
-			rawDataContainer.setAppNotChart(detectedText.equals(MarkerCharacter.APP_NOT_CHART));
+			rawDataContainer.setAppNotChart(detectedText.equals(MarkerHeight43Character.APP_NOT_CHART));
 		} catch (RuntimeException e) {
 			rawDataContainer.setAppNotChart(false);
 		}
@@ -261,7 +320,7 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		valorNameArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		valorNameArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(valorNameArea);
-		String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, valorNameArea, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize27ReportingUnknownTrimmedShapePredicate());
+		String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, valorNameArea, ColorReplacementHelper.NO_REPLACEMENTS, rawDataContainer.getUiVersion().getValorNameFontShapePredicate());
 		TEXT_DETECT.info("extractValorNameAreaInDataContainer: detectedText: [{}]", detectedText);
 		String trimmedText = detectedText.trim();
 		TEXT_DETECT.info("extractValorNameAreaInDataContainer: trimmedText: [{}]", trimmedText);
@@ -278,9 +337,9 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		toolboxMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(toolboxMarkerArea);
 		try {
-			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerReportingUnknownTrimmedShapePredicate());
+			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight30ReportingUnknownTrimmedShapePredicate());
 			TEXT_DETECT.info("determineIfIsNarrowToolboxMarker: detectedText: [{}]", detectedText);
-			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerCharacter.TOOLBOX));
+			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerHeight30Character.TOOLBOX));
 		} catch (RuntimeException e) {
 			rawDataContainer.setToolboxFlag(false);
 		}
@@ -296,11 +355,33 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		toolboxMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(toolboxMarkerArea);
 		try {
-			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerReportingUnknownTrimmedShapePredicate());
+			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight30ReportingUnknownTrimmedShapePredicate());
 			TEXT_DETECT.info("determineIfIsWideToolboxMarker: detectedText: [{}]", detectedText);
-			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerCharacter.TOOLBOX));
+			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerHeight30Character.TOOLBOX));
 		} catch (RuntimeException e) {
 			rawDataContainer.setToolboxFlag(false);
+		}
+	}
+
+	private void determineIfIsAnalysisDrawingMarker(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
+		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.ANALYSIS_DRAWING_MARKER);
+		rawDataContainer.setAnalysisDrawingMarkerFC(frameCoords);
+		if (!isPixelColorAcceptable(frameCoords, image, AcceptableColors.ANALYSIS_DRAWING_TOOLBOX_BACKGROUND, 1)) {
+			IMAGE_PIXELS.info("determineIfIsAnalysisDrawingMarker: -> return; because not acceptable pixel color");
+			rawDataContainer.setAnalysisDrawingFlag(false);
+			return;
+		}
+		TextPixelFlattenedArea analysisDrawingMarkerArea = rawDataContainer.getAnalysisDrawingMarkerArea();
+		analysisDrawingMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getAnalysisDrawingMarkerFC(), image));
+		analysisDrawingMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
+		analysisDrawingMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(analysisDrawingMarkerArea);
+		try {
+			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, analysisDrawingMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight42ReportingUnknownTrimmedShapePredicate());
+			TEXT_DETECT.info("determineIfIsAnalysisDrawingMarker: detectedText: [{}]", detectedText);
+			rawDataContainer.setAnalysisDrawingFlag(detectedText.equals(MarkerHeight42Character.ANALYSIS_DRAWING_CLEAR));
+		} catch (RuntimeException e) {
+			rawDataContainer.setAnalysisDrawingFlag(false);
 		}
 	}
 
@@ -404,6 +485,24 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			String wideFlagString = rawDataContainer.isWideFlag() ? "W" : "w";
 			String flagsString = toolboxFlagString + narrowFlagString + wideFlagString;
 			String newValue = String.format("%s_b%s_v%s_%s_%s_%s_%s.png", mappedValorNameText, intervalFileNameComponent, uiVersion, datePart, transferOrdinalNumber, snapshotOrdinalNumber, flagsString);
+			rawDataContainer.setSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(newValue);
+		}
+	}
+
+	private static void prepareChartTechnicalAnalysisDrawingSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(CmcRawDataContainer rawDataContainer) {
+		String datePart = rawDataContainer.getDateTimePartForPNGFileRenamingMode();
+		String rawValorNameText = rawDataContainer.getValorNameArea().getExtractedText();
+
+		if (rawValorNameText != null) {
+			String mappedValorNameText = ValorNameHelper.VALOR_NAME_MAP.get(rawValorNameText);
+			if (mappedValorNameText == null) {
+				throw new RuntimeException("Unknown valor name text: " + rawValorNameText);
+			}
+
+			String transferOrdinalNumber = rawDataContainer.getSourceFileName().substring(0, 3);
+			String snapshotOrdinalNumber = rawDataContainer.getSourceFileName().substring(4, 8);
+			String uiVersion = rawDataContainer.getUiVersion().toString();
+			String newValue = String.format("anal_%s_draw_v%s_%s_%s_%s.png", mappedValorNameText, uiVersion, datePart, transferOrdinalNumber, snapshotOrdinalNumber);
 			rawDataContainer.setSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(newValue);
 		}
 	}

@@ -7,7 +7,6 @@ import com.xzymon.sylar.helper.PathsDto;
 import com.xzymon.sylar.model.CmcRawDataContainer;
 import com.xzymon.sylar.model.CsvOutput;
 import com.xzymon.sylar.service.RenameBufferedImageCmcProcessingService;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
@@ -17,10 +16,9 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Map;
 
-import static com.xzymon.sylar.config.SylarLogs.PHASE;
+import static com.xzymon.sylar.config.SylarLogs.*;
 
 @Component
-@Slf4j
 public class PreprocessingCmcProcessFilesConsumer implements ProcessFilesConsumer {
 
 	private final RenameBufferedImageCmcProcessingService imageProcessingService;
@@ -32,9 +30,9 @@ public class PreprocessingCmcProcessFilesConsumer implements ProcessFilesConsume
 	@Override
 	public void accept(PathsDto pathsDto) {
 		try {
-			log.info(String.format("Processing file: %1$s", pathsDto.getPathToInputFile().getFileName().toString()));
+			PROCESS_CONTROL.info(String.format("Processing file: %1$s", pathsDto.getPathToInputFile().toString()));
 			CmcRawDataContainer rawDataContainer = processSingleFileForPath(pathsDto.getPathToInputFile());
-			log.info(String.format("File %1$s processed.", pathsDto.getPathToInputFile().getFileName().toString()));
+			PROCESS_CONTROL.info(String.format("File %1$s processed.", pathsDto.getPathToInputFile().getFileName().toString()));
 			String nameForMovedFile = rawDataContainer.getSourceFileName();
 			if (imageProcessingService.hasActivatedMaiorPhase(CmcProcessingMaiorPhase.RENAME_PNG)) {
 				//FIXME: bieda-kod - to nie powinno być w tym miejscu, logika powinna być raczej w serwisie
@@ -42,14 +40,13 @@ public class PreprocessingCmcProcessFilesConsumer implements ProcessFilesConsume
 				nameForMovedFile = rawDataContainer.getSnapshotDateTimeBasedFileNameForPNGFileRenamingMode();
 			}
 			moveFile(pathsDto.getPathToInputFile(), pathsDto.getProcDirectory(), nameForMovedFile);
-			log.info(String.format("File %1$s moved to processed directory.", pathsDto.getPathToInputFile().getFileName().toString()));
+			PROCESS_CONTROL.info(String.format("File %1$s moved to processed directory.", pathsDto.getPathToInputFile().getFileName().toString()));
 		} catch (IOException e) {
 			throw new RuntimeException(e);
 		}
 	}
 
 	private CmcRawDataContainer processSingleFileForPath(Path inputPath) throws IOException {
-		log.info("Processing file: " + inputPath.toString());
 		File file = new File(inputPath.toString());
 		Map<String, ExtractedTagObject> extractedMetadataMap = MetadataPngFileHelper.extract(file);
 		BufferedImage image = ImageIO.read(file);

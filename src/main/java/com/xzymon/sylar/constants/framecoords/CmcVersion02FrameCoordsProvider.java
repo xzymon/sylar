@@ -16,6 +16,7 @@ public class CmcVersion02FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords VALOR_NAME = new FrameCoords(165, 182, 201, 30);
 	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1910, 119, 1940, 89);
 	public static final FrameCoords WIDE_TOOLBOX_MARKER = new FrameCoords(1910, 163, 1940, 133);
+	public static final FrameCoords ANALYSIS_DRAWING_MARKER = new FrameCoords(1787, 251, 1828, 198);
 
 	public static final FrameCoords INTERVAL_LINE_1 = new FrameCoords(1941, 101, 1963, 66);
 	public static final FrameCoords INTERVAL_LINE_2 = new FrameCoords(1974, 113, 1991, 66);
@@ -37,6 +38,7 @@ public class CmcVersion02FrameCoordsProvider implements FrameCoordsProvider {
 		FRAME_COORDS_MAP.put(FrameCoordsNames.VALOR_NAME, VALOR_NAME);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.NARROW_TOOLBOX_MARKER, NARROW_TOOLBOX_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.WIDE_TOOLBOX_MARKER, WIDE_TOOLBOX_MARKER);
+		FRAME_COORDS_MAP.put(FrameCoordsNames.ANALYSIS_DRAWING_MARKER, ANALYSIS_DRAWING_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_LINE_1, INTERVAL_LINE_1);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_LINE_2, INTERVAL_LINE_2);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_OPTIONS, INTERVAL_OPTIONS);

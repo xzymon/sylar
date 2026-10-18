@@ -109,8 +109,8 @@ public class MetadataPngFileHelper {
 					String tagToString = tag.toString();
 					ExtractedTagObject extractedTag = createExtractedTag(tagToString);
 					extractedTags.put(extractedTag.getName(), extractedTag);
-					log.info(tagToString);
-					log.info("Extracted tag: " + extractedTag);
+					log.debug(tagToString);
+					log.debug("Extracted tag: {}", extractedTag);
 				}
 			}
 		} catch (Exception e) {

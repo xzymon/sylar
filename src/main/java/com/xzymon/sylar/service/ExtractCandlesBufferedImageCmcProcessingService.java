@@ -3,7 +3,8 @@ package com.xzymon.sylar.service;
 import com.xzymon.sylar.constants.*;
 import com.xzymon.sylar.constants.framecoords.CmcFrameCoordsConstants;
 import com.xzymon.sylar.constants.framecoords.FrameCoordsNames;
-import com.xzymon.sylar.constants.marker.MarkerCharacter;
+import com.xzymon.sylar.constants.marker.MarkerHeight07Character;
+import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
 import com.xzymon.sylar.exception.*;
 import com.xzymon.sylar.helper.*;
 import com.xzymon.sylar.model.*;
@@ -424,16 +425,16 @@ public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProce
 
 	private void determineValuesFrameCoordsByMatchingCorners(CmcRawDataContainer rawDataContainer, FrameCoords defaultValuesFrame, BufferedImage image, int margin) throws IOException {
 		FrameCoords topLeftFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getLeft(), defaultValuesFrame.getTop(), margin);
-		boolean topLeftCornerFlag = checkCornerExistence(topLeftFC, image, MarkerCharacter.CORNER_TOP_LEFT_7);
+		boolean topLeftCornerFlag = checkCornerExistence(topLeftFC, image, MarkerHeight07Character.CORNER_TOP_LEFT_7);
 
 		FrameCoords topRightFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getRight(), defaultValuesFrame.getTop(), margin);
-		boolean topRightCornerFlag = checkCornerExistence(topRightFC, image, MarkerCharacter.CORNER_TOP_RIGHT_7);
+		boolean topRightCornerFlag = checkCornerExistence(topRightFC, image, MarkerHeight07Character.CORNER_TOP_RIGHT_7);
 
 		FrameCoords bottomRightFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getRight(), defaultValuesFrame.getBottom(), margin);
-		boolean bottomRightCornerFlag = checkCornerExistence(bottomRightFC, image, MarkerCharacter.CORNER_BOTTOM_RIGHT_7);
+		boolean bottomRightCornerFlag = checkCornerExistence(bottomRightFC, image, MarkerHeight07Character.CORNER_BOTTOM_RIGHT_7);
 
 		FrameCoords bottomLeftFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getLeft(), defaultValuesFrame.getBottom(), margin);
-		boolean bottomLeftCornerFlag = checkCornerExistence(bottomLeftFC, image, MarkerCharacter.CORNER_BOTTOM_LEFT_7);
+		boolean bottomLeftCornerFlag = checkCornerExistence(bottomLeftFC, image, MarkerHeight07Character.CORNER_BOTTOM_LEFT_7);
 
 		if (topLeftCornerFlag && topRightCornerFlag && bottomRightCornerFlag && bottomLeftCornerFlag) {
 			rawDataContainer.setValuesFrame(defaultValuesFrame);
@@ -459,7 +460,7 @@ public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProce
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(valuesFrameTopLeftArea);
 		String detectedText;
 		try {
-			detectedText = detectCharAndRun(scannedVertically, valuesFrameTopLeftArea, ColorReplacementHelper.INTERVAL_OPTIONS, new AdvancedRecoloring60MarkerReportingUnknownTrimmedShapePredicate());
+			detectedText = detectCharAndRun(scannedVertically, valuesFrameTopLeftArea, ColorReplacementHelper.INTERVAL_OPTIONS, new AdvancedRecoloring60MarkerHeight07ReportingUnknownTrimmedShapePredicate());
 			log.info("detected: " + detectedText);
 		} catch (RuntimeException e) {
 			return false;

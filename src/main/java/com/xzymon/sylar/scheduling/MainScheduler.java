@@ -1,6 +1,6 @@
 package com.xzymon.sylar.scheduling;
 
-import com.xzymon.sylar.constants.marker.MarkerCharacter;
+import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
 import com.xzymon.sylar.consumer.*;
 import com.xzymon.sylar.helper.PathsDto;
 import com.xzymon.sylar.helper.PrintHelper;
@@ -111,7 +111,7 @@ public class MainScheduler {
 	}
 
 	private void testMode() {
-		PrintHelper.printShapeHumanReadable(51, 43, MarkerCharacter.APP_NOT_CHART_MARKER_H43_W51_A);
+		PrintHelper.printShapeHumanReadable(51, 43, MarkerHeight43Character.APP_NOT_CHART_MARKER_H43_W51_A);
 	}
 
 	private void processStqFiles() {
