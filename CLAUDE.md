@@ -33,16 +33,17 @@ Sylar is a scheduled image-processing service that extracts OHLC financial data 
 
 **CMC (CoinMarketCap)** — processes candle-chart screenshots from the CMC mobile app (30-second interval).
 - Input: standard RGBA PNGs decoded via `ImageIO.read()` into `BufferedImage`
-- Core service: `ExtractCandlesBufferedImageCmcProcessingService` (implements `BufferedImageCmcProcessingService`)
-- Consumer: `CmcProcessFilesConsumer`
+- Core services: `RenameBufferedImageCmcProcessingService` (renaming stage), `ExtractCandlesBufferedImageCmcProcessingService` (extraction stage)
+- Consumers: `PreprocessingCmcProcessFilesConsumer`, `ExtractChartAsFragmentCsvCmcProcessFilesConsumer`, `MergeCsvsFilesForDayCmcProcessFilesConsumer`
 - Processing is phase-gated: the `cmc.processing.activated.maior.phases` property (pipe-separated) controls which `CmcProcessingMaiorPhase` enum values are active at runtime. Parsed in `@PostConstruct`.
 
 ### Key data flow (CMC)
 
-1. `MainScheduler` lists files in `loading.directory.cmc.in`, passes each to `CmcProcessFilesConsumer`
-2. Consumer calls `CandleCmcBufferedImageProcessingService.extractRawDataFromImage()` → returns `CmcRawDataContainer`
-3. The container accumulates all extracted data: snapshot datetime, valor name, detected chart layout (narrow/wide), interval, gauge values, candle positions, etc.
-4. If `RENAME_PNG` phase is active, the file is renamed using the detected snapshot datetime before moving to the processed directory.
+CMC runs as three stages, each with its own `in` → `proc` → `out` directory triple (`dir.cmc.*` properties):
+
+1. **Renaming** (`dir.cmc.in.raw` → `dir.cmc.proc.renaming` → `dir.cmc.out.renamed`): `PreprocessingCmcProcessFilesConsumer` calls `extractRawDataFromImage()` → `CmcRawDataContainer` (snapshot datetime, UI version, valor name, …). If the `RENAME_PNG` phase is active, the PNG is renamed using the detected snapshot datetime.
+2. **Extraction** (`dir.cmc.in.extract` → `dir.cmc.proc.extracting` → `dir.cmc.out.extracted`): `ExtractChartAsFragmentCsvCmcProcessFilesConsumer` reads the chart (layout narrow/wide, interval, gauge values, candle positions) and writes a fragment CSV via `toCsvOutput()`.
+3. **Merging** (`dir.cmc.in.fragment` → `dir.cmc.proc.merging` → `dir.cmc.out.merged`): `MergeCsvsFilesForDayCmcProcessFilesConsumer` merges fragment CSVs into a daily CSV.
 
 ### Character recognition approach
 
@@ -50,7 +51,7 @@ There is no external OCR library. The codebase uses handcrafted pixel-pattern ma
 
 ### UIVersion versioning
 
-The CMC app's layout has changed over time (v01–v05, spanning 2025-03 through at least 2026-05). `UIVersion` enum tracks these versions. `CmcFrameCoordsConstants` currently holds coordinates for v01; adding support for other versions requires version-specific `FrameCoords` sets. The version characteristics are documented in `sylar.md`.
+The CMC app's layout has changed over time (v01–v06, from 2025-03 onwards; `V00` = version not detected). The `UIVersion` enum tracks these versions; each value carries the chart-marker start-pixel colour/tolerance and the valor-name font predicate (font 27 for v01–v03, font 24 for v04–v06). Region coordinates live in per-version providers `constants/framecoords/CmcVersionXXFrameCoordsProvider` (implementing `FrameCoordsProvider`); adding a version means adding a provider plus a `UIVersion` value. `scripts/imgc/iPad-cmc-extractor_vXX.bash` crops the same regions with ImageMagick and must be kept in sync with the providers. The version characteristics are documented in `docs/sylar.md`.
 
 ### Embedded library
 
@@ -61,10 +62,11 @@ The CMC app's layout has changed over time (v01–v05, spanning 2025-03 through 
 | Property | Purpose |
 |---|---|
 | `mainScheduler.enabled` | Master on/off switch for the scheduler |
-| `loading.directory.stq.in` / `cmc.in` | Input directories (files consumed and moved after processing) |
-| `loading.directory.cmc.renamed` | Intermediate directory when renaming CMC PNGs |
-| `generatedCSV.directory.stq.out` / `cmc.out` | CSV output directories |
-| `generatedPNG.directory.cmc.out` | PNG output directory (CMC) |
+| `loading.directory.stq.in` / `loading.directory.stq.processed` | STQ input and processed directories |
+| `generatedCSV.directory.stq.out` | STQ CSV output directory |
+| `dir.cmc.{in.raw,proc.renaming,out.renamed}` | CMC renaming stage directories |
+| `dir.cmc.{in.extract,proc.extracting,out.extracted}` | CMC extraction stage directories |
+| `dir.cmc.{in.fragment,proc.merging,out.merged}` | CMC CSV-merging stage directories |
 | `cmc.processing.activated.maior.phases` | Pipe-separated list of active `CmcProcessingMaiorPhase` names |
 | `processing.files.rename` | Whether to rename CMC files by detected snapshot datetime |
 | `default.year` | Fallback year used when datetime cannot be fully parsed from image |

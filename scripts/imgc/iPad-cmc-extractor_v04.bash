@@ -1,5 +1,5 @@
 #!/bin/bash
-# iPad-cmc-extractor_v03
+# iPad-cmc-extractor_v04
 
 # Stałe określające parametry
 EXPECTED_WIDTH=2732
@@ -11,7 +11,7 @@ CROP_HEIGHT=1475
 CROP_X=10
 CROP_Y=414
 
-IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v03
+IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v04
 
 OUTPUT_SUFFIX="_narrow_values"
 

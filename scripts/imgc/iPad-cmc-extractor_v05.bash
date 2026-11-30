@@ -11,7 +11,7 @@ CROP_HEIGHT=1475
 CROP_X=10
 CROP_Y=414
 
-IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v04
+IMGC_DEFAULT_DIR=$HOME/Images/imgc/iPad/cmc-extr/v05
 
 OUTPUT_SUFFIX="_narrow_values"
 
@@ -111,9 +111,9 @@ crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 126 92 169 35 1002
 #           $1                   $2                              $3 $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
 
-# VALOR_NAME      C_X=30    C_Y=166    C_W=153    C_H=33
+# VALOR_NAME      C_X=30    C_Y=230    C_W=153    C_H=33
 #           $1                   $2                         $3  $4  $5  $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 166 182 198 30 1010
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 230 182 262 30 1010
 
 # NARROW_TOOLBOX_MARKER      C_X=89    C_Y=1910    C_W=31    C_H=31
 #           $1                   $2                                   $3   $4  $5   $6 $7

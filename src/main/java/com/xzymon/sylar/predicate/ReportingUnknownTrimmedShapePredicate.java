@@ -88,6 +88,7 @@ public abstract class ReportingUnknownTrimmedShapePredicate extends PrintTrimmed
                     matchWithinToleranceChar = consideredChar.getValue();
                 }
             } else {
+                log.debug("Shape length: {}, Considered char length: {}", foregroundShape.length, consideredChar.getKey().length);
                 throw new RuntimeException("Atypical trimmed shape found. Shape length is not equal to considered char font width. Problem with shape - or with considered char? Considered char: " + consideredChar.getValue());
             }
         }
