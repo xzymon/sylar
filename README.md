@@ -8,7 +8,7 @@ pixel-pattern matching (no external OCR).
 Both pipelines are driven by `MainScheduler`, which polls the input directories every 15 seconds.
 
 - **STQ (Stooq)** – 15-minute bar charts from stooq.pl (currencies, crypto). Palette PNGs are decoded
-  with the vendored `io.nayuki.png` library (see `Readme.markdown`).
+  with the vendored `io.nayuki.png` library (see `docs/nayuki-png.md`).
 - **CMC (CoinMarketCap)** – 30-second candle charts captured from the CMC app on iPad. Processing is split
   into phases (`CmcProcessingMaiorPhase`); the active ones are listed in
   `cmc.processing.activated.maior.phases`:
@@ -61,8 +61,3 @@ Set in `src/main/resources/application.properties`:
   (see `docs/sylar-scripts.md`).
 - `scripts/imgc/iPad-cmc-extractor_vXX.bash` – ImageMagick helpers that crop the regions of interest
   of a given UI version from an iPad screenshot; useful when preparing new character patterns.
-
-## TODO
-- sprawdzenie obrazów dla v04 - z tego powodu że font24 prawdopodobnie był tu błędnie podstawiony - prawdopodobnie powinien być font27
-- wykonanie szerszych testów dla v05
-- wykonanie szerszych testów dla v06 - conajmniej dla nich powinny być wyłapane przykłady dla wszystkich 6 30s wykresów (dla walut)

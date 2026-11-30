@@ -2,6 +2,28 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
+## Zasady pracy
+
+- Zanim rozpoczniesz wprowadzanie zmian w kodzie, upewnij się że gałąź jest czysta - tzn. że nie ma niescommitowanych zmian.
+- Pliki do śledzenia pracy są w katalogu `worklog/`: `ACTIVE_CHANGE.md`, `CHANGELOG.md`, `TODO.md`.
+- Dokumentacja projektu jest w katalogu `docs/`. Wyjątki, które zostają w katalogu głównym: `README.md` (strona startowa repozytorium), `CLAUDE.md` (wczytywany przez Claude Code tylko z katalogu głównego), `LICENSE`.
+- Rozpoczęcie pracy nad nową funkcjonalnością wymaga wpisania jej na listę w `worklog/ACTIVE_CHANGE.md` pod nazwą zmiany `SYLAR-<yyMMdd>_<nr>`. Każdy wpis zawiera dwa paragrafy:
+  - `Intencja` - do czego dążymy, zwięźle,
+  - `Opis` - szczegóły, może być długi.
+- Możesz proponować zadania do realizacji dobierając je z `worklog/TODO.md`
+- Wprowadzenie każdej zmiany w kodzie i w dokumentacji wymaga jawnej akceptacji.
+- Niczego nie commitujesz sam, ale proponujesz nazwę / opis commita gdy z poleceń nadzorującego wynika, że w kodzie wprowadzono spójną zmianę.
+- Język commitów: polski.
+- Nazwa zmiany: `SYLAR-<yyMMdd>_<nr>`, gdzie `<yyMMdd>` to data rozpoczęcia zmiany (wpisania jej do `ACTIVE_CHANGE.md`), a `<nr>` to kolejny numer zmiany rozpoczętej tego dnia. Nazwa nie zmienia się do zamknięcia zmiany.
+- Format wiadomości commita: `SYLAR-<yyMMdd>_<nr> <xyz> <opis>`, gdzie `<xyz>` to trzycyfrowy numer kolejnego spójnego etapu w ramach danej zmiany (`001`, `002`, ...). Numeracja `<xyz>` jest liczona osobno dla każdej zmiany i ciągnie się przez kolejne dni, aż nadzorujący stwierdzi, że dany commit zamyka zmianę.
+- Zamknięcie zmiany: gdy zmiana jest scommitowana i nadzorujący jawnie zgodził się uznać zadanie za wykonane, przenieś jej opis z `worklog/ACTIVE_CHANGE.md` do `worklog/CHANGELOG.md` (dopisanie, nigdy nadpisanie) i usuń go z `ACTIVE_CHANGE.md`. `CHANGELOG.md` ma dwie części:
+  - na początku pliku: lista zmian od najnowszej do najstarszej, po jednej linii na zmianę - nazwa zmiany (`SYLAR-<yyMMdd>_<nr>`) i skrótowy opis; nowy wpis dodajesz na górę listy,
+  - na końcu pliku: pełne opisy przeniesione z `ACTIVE_CHANGE.md`, od najstarszego do najnowszego; nowy opis dopisujesz na koniec pliku.
+  
+  Przeniesienie opisu do `CHANGELOG.md` jest ostatnim commitem zmiany: proponujesz dla niego wiadomość `SYLAR-<yyMMdd>_<nr> <xyz> Zamknięcie zmiany` (z kolejnym numerem `<xyz>`). Ten commit zawiera wyłącznie zmiany w `worklog/`.
+- Nie ruszaj bez pytania: vendored `io.nayuki.png`, `application.properties`, plików pod `scripts`
+- Procedury dla konkretnych zadań (np. dodanie wersji UI) są w skillu `.claude/skills/sylar-workflow/SKILL.md`.
+
 ## Build & Run Commands
 
 ```bash
