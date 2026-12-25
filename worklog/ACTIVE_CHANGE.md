@@ -20,3 +20,4 @@ Upgrade technologiczny
 ### Opis
 Podnieść wersję Spring Boot do najaktualniejszej - na dzień 20261225 .
 Podnieść wersje wszystkich powiązanych bibliotek do najaktualniejszej.
+Podnieść wersję Javy z 21 do 25 (LTS).
