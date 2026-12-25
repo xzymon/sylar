@@ -25,7 +25,7 @@ font 24 for v04–v06). Version characteristics are described in `docs/sylar.md`
 
 ## Running
 
-Requirements: Java 21 (Gradle wrapper included).
+Requirements: Java 25 (Gradle wrapper included).
 
 ```bash
 ./gradlew build      # build (WAR)
