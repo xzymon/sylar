@@ -10,10 +10,10 @@ import java.util.Map;
  * Uses a 30 margin for recoloring and replaces pixels below the margin with black.
  *
  * Ta klasa jest stosowana do wykrywania tekstu w obszarze time axis.
- * Przyczyna jej wyodrębnienia od FontSize17ReportingUnknownTrimmedShapePredicate jest taka - że na tekst na time axis
- * wciskają się prowadnice pionowe - i uznałem, że najlepiej jest je wycinać poprzez progowanie kolorów.
+ * Przyczyna jej wyodrębnienia od FontSize17ReportingUnknownTrimmedShapePredicate jest taka — że na tekst na time axis
+ * wciskają się prowadnice pionowe — i uznałem, że najlepiej jest je wycinać poprzez progowanie kolorów.
  *
- * @see AdvancedRecoloring60MarkerReportingUnknownTrimmedShapePredicate
+ * @see AdvancedRecoloring60MarkerHeight07ReportingUnknownTrimmedShapePredicate
  */
 public class AdvancedRecoloring30FontSize17ReportingUnknownTrimmedShapePredicate extends ReportingUnknownTrimmedShapePredicate {
 	public static final double TOLERANCE_THRESHOLD_PERCENT = 0.95;

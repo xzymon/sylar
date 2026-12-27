@@ -2,7 +2,9 @@ package com.xzymon.sylar.model;
 
 import com.xzymon.sylar.constants.Interval;
 import com.xzymon.sylar.constants.UIVersion;
+import com.xzymon.sylar.constants.framecoords.FrameCoordsProvider;
 import com.xzymon.sylar.helper.CmcPartialCandlePresenceRegister;
+import com.xzymon.sylar.helper.ExtractedTagObject;
 import lombok.Data;
 
 import java.math.BigDecimal;
@@ -11,6 +13,8 @@ import java.util.*;
 @Data
 public class CmcRawDataContainer {
     private String sourceFileName;
+
+    private Map<String, ExtractedTagObject> extractedMetadataMap;
 
     private FrameCoords valuesFrame;                     //granice wykresu notowań
     private boolean valuesFrameFlag;
@@ -21,9 +25,13 @@ public class CmcRawDataContainer {
     private FrameCoords snapshotDateTimeFC;
     private TextPixelFlattenedArea snapshotDateTimeArea;
 
-    private FrameCoords notChartMarkerFC;                 //obszar po którym sprawdzam czy to jednak nie jest wykres
-    private TextPixelFlattenedArea notChartMarkerArea;
-    private boolean isNotChart;
+    private FrameCoords chartMarkerFC;                   //obszar po którym sprawdzam czy to jest wykres
+    private TextPixelFlattenedArea chartMarkerArea;
+    private boolean isChart;                             //flaga informująca czy obraz jest wykresem
+
+    private FrameCoords appNotChartMarkerFC;             //obszar po którym sprawdzam czy to jest apka ale nie wykres
+    private TextPixelFlattenedArea appNotChartMarkerArea;
+    private boolean isAppNotChart;                       //flaga informująca czy obraz jest z apki ale nie jest wykresem
 
     private FrameCoords toolboxMarkerFC;                 //obszar po którym sprawdzam czy wykres ma wyświetlone narzędzia rysowania
     private TextPixelFlattenedArea toolboxMarkerArea;
@@ -32,18 +40,28 @@ public class CmcRawDataContainer {
     private boolean narrowFlag;
     private boolean wideFlag;
 
-    private UIVersion uiVersion = UIVersion.V01;
+    private FrameCoords analysisDrawingMarkerFC;         //obszar po którym sprawdzam czy wykres ma wyświetlone narzędzia analizy technicznej
+    private TextPixelFlattenedArea analysisDrawingMarkerArea;
+    private boolean analysisDrawingFlag;
+
+    private UIVersion uiVersion = UIVersion.V00;
+    private FrameCoordsProvider frameCoordsProvider;
 
     private String dateTimePartForPNGFileRenamingMode;
     private Interval interval;
     private String snapshotDateTimeBasedFileNameForPNGFileRenamingMode;
 
+    private String transferOrdinalNumber;
+    private String snapshotOrdinalNumber;
+
     private FrameCoords valorNameFC;
     private TextPixelFlattenedArea valorNameArea;        //nazwa waloru - obszar obrazu do ekstrakcji tekstu
     private FrameCoords intervalLine1FC;                 //interval - 1 linia - cyferki
     private TextPixelFlattenedArea intervalLine1Area;
-    private FrameCoords intervalLine2FC;                 //interval - 2 linia - sek / m
+    private FrameCoords intervalLine2FC;                 //interval - 2 linia - sek. / m.
     private TextPixelFlattenedArea intervalLine2Area;
+    private FrameCoords singleIntervalLineFC;            //single interval - sek. / m.
+    private TextPixelFlattenedArea singleIntervalLineArea;
 
     private FrameCoords intervalOptionsFC;               //interval - gdy wyświetlony jest tekst "Opcje"
     private TextPixelFlattenedArea intervalOptionsArea;
@@ -75,9 +93,12 @@ public class CmcRawDataContainer {
         this.valueVLBuckets = new ArrayList<>();
         this.snapshotDateTimeFC = new FrameCoords();
         this.snapshotDateTimeArea = new TextPixelFlattenedArea();
-        this.notChartMarkerFC = new FrameCoords();
-        this.notChartMarkerArea = new TextPixelFlattenedArea();
-        this.isNotChart = false;
+        this.chartMarkerFC = new FrameCoords();
+        this.chartMarkerArea = new TextPixelFlattenedArea();
+        this.isChart = false;
+        this.appNotChartMarkerFC = new FrameCoords();
+        this.appNotChartMarkerArea = new TextPixelFlattenedArea();
+        this.isAppNotChart = false;
 
         this.toolboxMarkerFC = new FrameCoords();
         this.toolboxMarkerArea = new TextPixelFlattenedArea();
@@ -86,6 +107,10 @@ public class CmcRawDataContainer {
         this.narrowFlag = false;
         this.wideFlag = false;
 
+        this.analysisDrawingMarkerFC = new FrameCoords();
+        this.analysisDrawingMarkerArea = new TextPixelFlattenedArea();
+        this.analysisDrawingFlag = false;
+
         this.snapshotDateTimeBasedFileNameForPNGFileRenamingMode = null;                     //bieda kod - ale niech będzie jawne że domyślnie null
         this.valorNameFC = new FrameCoords();
         this.valorNameArea = new TextPixelFlattenedArea();
@@ -93,6 +118,8 @@ public class CmcRawDataContainer {
         this.intervalLine1Area = new TextPixelFlattenedArea();
         this.intervalLine2FC = new FrameCoords();
         this.intervalLine2Area = new TextPixelFlattenedArea();
+        this.singleIntervalLineFC = new FrameCoords();
+        this.singleIntervalLineArea = new TextPixelFlattenedArea();
         this.intervalOptionsFC = new FrameCoords();
         this.intervalOptionsArea = new TextPixelFlattenedArea();
         this.horizontalGauges = new HashMap<>();
@@ -106,5 +133,33 @@ public class CmcRawDataContainer {
         this.descCoreMap = new HashMap<>();
         this.descExtremalMap = new HashMap<>();
         this.candles = new ArrayList<>();
+    }
+
+    public boolean isUiVersion01() {
+        return UIVersion.V01 == this.uiVersion;
+    }
+
+    public boolean isUiVersion02() {
+        return UIVersion.V02 == this.uiVersion;
+    }
+
+    public boolean isUiVersion03() {
+        return UIVersion.V03 == this.uiVersion;
+    }
+
+    public boolean isUiVersion04() {
+        return UIVersion.V04 == this.uiVersion;
+    }
+
+    public boolean isUiBeforeVersion05() {
+        return UIVersion.V01 == this.uiVersion || UIVersion.V02 == this.uiVersion || UIVersion.V03 == this.uiVersion || UIVersion.V04 == this.uiVersion;
+    }
+
+    public boolean isUiVersion05() {
+        return UIVersion.V05 == this.uiVersion;
+    }
+
+    public boolean isUiVersion06() {
+        return UIVersion.V06 == this.uiVersion;
     }
 }

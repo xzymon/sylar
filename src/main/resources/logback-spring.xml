@@ -49,6 +49,59 @@
         </encoder>
     </appender>
 
+    <appender name="PHASE_AP" class="RollingFileAppender">
+        <file>${LOGS_PATH}/phase.log</file>
+        <rollingPolicy class="SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOGS_PATH}/phase.%d{yyyy-MM-dd}-%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>300</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="PatternLayoutEncoder">
+            <!-- %class zamiast %logger, bo logger "sylar.phase" nie mówi z której klasy pochodzi wpis -->
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %class{0} -%kvp- %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="TEXT_DETECT_AP" class="RollingFileAppender">
+        <file>${LOGS_PATH}/text-detect.log</file>
+        <rollingPolicy class="SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOGS_PATH}/text-detect.%d{yyyy-MM-dd}-%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>300</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="PatternLayoutEncoder">
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %class{0} -%kvp- %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="IMAGE_PIXELS_AP" class="RollingFileAppender">
+        <file>${LOGS_PATH}/image-pixels.log</file>
+        <rollingPolicy class="SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOGS_PATH}/image-pixels.%d{yyyy-MM-dd}-%i.log</fileNamePattern>
+            <maxFileSize>100MB</maxFileSize>
+            <maxHistory>30</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="PatternLayoutEncoder">
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %class{0} -%kvp- %msg%n</pattern>
+        </encoder>
+    </appender>
+
+    <appender name="PROCESS_CONTROL_AP" class="RollingFileAppender">
+        <file>${LOGS_PATH}/process-control.log</file>
+        <rollingPolicy class="SizeAndTimeBasedRollingPolicy">
+            <fileNamePattern>${LOGS_PATH}/process-control.%d{yyyy-MM-dd}-%i.log</fileNamePattern>
+            <maxFileSize>10MB</maxFileSize>
+            <maxHistory>300</maxHistory>
+            <totalSizeCap>3GB</totalSizeCap>
+        </rollingPolicy>
+        <encoder class="PatternLayoutEncoder">
+            <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %class{0} -%kvp- %msg%n</pattern>
+        </encoder>
+    </appender>
+
     <appender name="STDOUT" class="ConsoleAppender">
         <encoder class="PatternLayoutEncoder">
             <pattern>%d{HH:mm:ss.SSS} [%thread] %-5level %logger{36} -%kvp- %msg%n</pattern>
@@ -69,6 +122,26 @@
 
     <logger name="com.xzymon.sylar.processing">
         <appender-ref ref="PROCESSING_AP" />
+    </logger>
+
+    <logger name="sylar.phase" level="INFO" additivity="false">
+        <appender-ref ref="PHASE_AP" />
+    </logger>
+
+    <!-- STDOUT podpięty jawnie, więc konsola działa niezależnie od ustawień root -->
+    <logger name="sylar.text-detect" level="INFO" additivity="false">
+        <appender-ref ref="TEXT_DETECT_AP" />
+        <appender-ref ref="STDOUT" />
+    </logger>
+
+    <logger name="sylar.image-pixels" level="INFO" additivity="false">
+        <appender-ref ref="IMAGE_PIXELS_AP" />
+        <appender-ref ref="STDOUT" />
+    </logger>
+
+    <logger name="sylar.process-control" level="INFO" additivity="false">
+        <appender-ref ref="PROCESS_CONTROL_AP" />
+        <appender-ref ref="STDOUT" />
     </logger>
 
     <root level="INFO">

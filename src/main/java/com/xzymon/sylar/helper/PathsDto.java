@@ -8,9 +8,7 @@ import java.nio.file.Path;
 @Data
 @AllArgsConstructor
 public class PathsDto {
-    private String loadingDirectoryProcessed;
-    private String loadingDirectoryRenamed;
-    private String generatedCsvDirectory;
-    private String generatedPngDirectory;
+    private String procDirectory;
+    private String outDirectory;
     private Path pathToInputFile;
 }

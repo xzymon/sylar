@@ -1,12 +1,10 @@
 package com.xzymon.sylar.scheduling;
 
-import com.xzymon.sylar.consumer.CmcProcessFilesConsumer;
-import com.xzymon.sylar.consumer.ProcessFilesConsumer;
-import com.xzymon.sylar.consumer.StqProcessFilesConsumer;
+import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
+import com.xzymon.sylar.consumer.*;
 import com.xzymon.sylar.helper.PathsDto;
+import com.xzymon.sylar.helper.PrintHelper;
 import lombok.extern.slf4j.Slf4j;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -26,15 +24,21 @@ import java.util.stream.Collectors;
 @Slf4j
 public class MainScheduler {
 
-	private static final String DIR_STQ_IN_PATH_PROBLEM_HINT = "Property loading.directory.stq.in problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_STQ_PROC_PATH_PROBLEM_HINT = "Property loading.directory.stq.processed problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_STQ_GEN_PATH_PROBLEM_HINT = "Property generatedCSV.directory.stq.out problem. Should be Read-Write directory. Hint: ";
+	private static final String DIR_STQ_IN = "loading.directory.stq.in";
+	private static final String DIR_STQ_PROC = "loading.directory.stq.processed";
+	private static final String DIR_STQ_GEN = "generatedCSV.directory.stq.out";
 
-	private static final String DIR_CMC_IN_PATH_PROBLEM_HINT = "Property loading.directory.cmc.in problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_CMC_RENAME_PATH_PROBLEM_HINT = "Property loading.directory.cmc.renamed problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_CMC_PROC_PATH_PROBLEM_HINT = "Property loading.directory.cmc.processed problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_CMC_GEN_CSV_PATH_PROBLEM_HINT = "Property generatedCSV.directory.cmc.out problem. Should be Read-Write directory. Hint: ";
-	private static final String DIR_CMC_GEN_PNG_PATH_PROBLEM_HINT = "Property generatedPNG.directory.cmc.out problem. Should be Read-Write directory. Hint: ";
+	private static final String DIR_CMC_IN_RAW = "dir.cmc.in.raw";
+	private static final String DIR_CMC_IN_EXTRACT = "dir.cmc.in.extract";
+	private static final String DIR_CMC_IN_FRAGMENTED = "dir.cmc.in.fragment";
+
+	private static final String DIR_CMC_OUT_RENAMED = "dir.cmc.out.renamed";
+	private static final String DIR_CMC_OUT_EXTRACTED = "dir.cmc.out.extracted";
+	private static final String DIR_CMC_OUT_MERGED = "dir.cmc.out.merged";
+
+	private static final String DIR_CMC_PROC_RENAMING = "dir.cmc.proc.renaming";
+	private static final String DIR_CMC_PROC_EXTRACTING = "dir.cmc.proc.extracting";
+	private static final String DIR_CMC_PROC_MERGING = "dir.cmc.proc.merging";
 
 	@Value("${loading.directory.stq.in}")
 	private String loadingDirectoryStqIn;
@@ -45,20 +49,32 @@ public class MainScheduler {
 	@Value("${generatedCSV.directory.stq.out}")
 	private String stqGeneratedCsvDirectory;
 
-	@Value("${loading.directory.cmc.in}")
-	private String loadingDirectoryCmcIn;
+	@Value("${dir.cmc.in.raw}")
+	private String cmcInRawDirectory;
 
-	@Value("${loading.directory.cmc.renamed}")
-	private String loadingDirectoryCmcRenamed;
+	@Value("${dir.cmc.out.renamed}")
+	private String cmcOutRenamedDirectory;
 
-	@Value("${loading.directory.cmc.processed}")
-	private String loadingDirectoryCmcProcessed;
+	@Value("${dir.cmc.proc.renaming}")
+	private String cmcProcRenamingDirectory;
 
-	@Value("${generatedCSV.directory.cmc.out}")
-	private String cmcGeneratedCsvDirectory;
+	@Value("${dir.cmc.in.extract}")
+	private String cmcInExtractDirectory;
 
-	@Value("${generatedPNG.directory.cmc.out}")
-	private String cmcGeneratedPngDirectory;
+	@Value("${dir.cmc.out.extracted}")
+	private String cmcOutExtractedDirectory;
+
+	@Value("${dir.cmc.proc.extracting}")
+	private String cmcProcExtractingDirectory;
+
+	@Value("${dir.cmc.in.fragment}")
+	private String cmcInFragmentedDirectory;
+
+	@Value("${dir.cmc.out.merged}")
+	private String cmcOutMergedDirectory;
+
+	@Value("${dir.cmc.proc.merging}")
+	private String cmcProcMergingDirectory;
 
 	@Value("${mainScheduler.enabled}")
 	private boolean mainSchedulerEnabled;
@@ -66,11 +82,18 @@ public class MainScheduler {
 	private static final SimpleDateFormat dateFormat = new SimpleDateFormat("HH:mm:ss");
 
 	private StqProcessFilesConsumer stqProcessFilesConsumer;
-	private CmcProcessFilesConsumer cmcProcessFilesConsumer;
+	private PreprocessingCmcProcessFilesConsumer preprocessingCmcProcessFilesConsumer;
+	private ExtractChartAsFragmentCsvCmcProcessFilesConsumer extractChartAsFragmentCsvCmcProcessFilesConsumer;
+	private MergeCsvsFilesForDayCmcProcessFilesConsumer mergeCsvsFilesForDayCmcProcessFilesConsumer;
 
-	public MainScheduler(StqProcessFilesConsumer stqProcessFilesConsumer,  CmcProcessFilesConsumer cmcProcessFilesConsumer) {
+	public MainScheduler(StqProcessFilesConsumer stqProcessFilesConsumer,
+						 PreprocessingCmcProcessFilesConsumer preprocessingCmcProcessFilesConsumer,
+						 ExtractChartAsFragmentCsvCmcProcessFilesConsumer extractChartAsFragmentCsvCmcProcessFilesConsumer,
+						 MergeCsvsFilesForDayCmcProcessFilesConsumer mergeCsvsFilesForDayCmcProcessFilesConsumer) {
 		this.stqProcessFilesConsumer = stqProcessFilesConsumer;
-		this.cmcProcessFilesConsumer = cmcProcessFilesConsumer;
+		this.preprocessingCmcProcessFilesConsumer = preprocessingCmcProcessFilesConsumer;
+		this.extractChartAsFragmentCsvCmcProcessFilesConsumer = extractChartAsFragmentCsvCmcProcessFilesConsumer;
+		this.mergeCsvsFilesForDayCmcProcessFilesConsumer = mergeCsvsFilesForDayCmcProcessFilesConsumer;
 	}
 
 	//@Scheduled(fixedRate = 60 * 1000)
@@ -79,35 +102,55 @@ public class MainScheduler {
 		if (mainSchedulerEnabled) {
 			log.info("The time is now {}", dateFormat.format(new Date()));
 			processStqFiles();
-			processCmcFiles();
+			processPngRenameCmcFiles();
+			//processDataExtractCmcFiles();
+			//processCsvMergeCmcFiles();
+		} else {
+			testMode();
 		}
 	}
 
+	private void testMode() {
+		PrintHelper.printShapeHumanReadable(51, 43, MarkerHeight43Character.APP_NOT_CHART_MARKER_H43_W51_A);
+	}
+
 	private void processStqFiles() {
-		checkDirectory(loadingDirectoryStqIn, DIR_STQ_IN_PATH_PROBLEM_HINT);
-		checkDirectory(loadingDirectoryStqProcessed, DIR_STQ_PROC_PATH_PROBLEM_HINT);
-		checkDirectory(stqGeneratedCsvDirectory, DIR_STQ_GEN_PATH_PROBLEM_HINT);
+		checkDirectory(loadingDirectoryStqIn, DIR_STQ_IN);
+		checkDirectory(loadingDirectoryStqProcessed, DIR_STQ_PROC);
+		checkDirectory(stqGeneratedCsvDirectory, DIR_STQ_GEN);
 		log.debug(loadingDirectoryStqIn);
-		processFiles(loadingDirectoryStqIn, null, loadingDirectoryStqProcessed, stqGeneratedCsvDirectory, null, stqProcessFilesConsumer);
+		processFiles(loadingDirectoryStqIn, loadingDirectoryStqProcessed, stqGeneratedCsvDirectory, stqProcessFilesConsumer);
 	}
 
-	private void processCmcFiles() {
-		checkDirectory(loadingDirectoryCmcIn, DIR_CMC_IN_PATH_PROBLEM_HINT);
-		checkDirectory(loadingDirectoryCmcRenamed, DIR_CMC_RENAME_PATH_PROBLEM_HINT);
-		checkDirectory(loadingDirectoryCmcProcessed, DIR_CMC_PROC_PATH_PROBLEM_HINT);
-		checkDirectory(cmcGeneratedCsvDirectory, DIR_CMC_GEN_CSV_PATH_PROBLEM_HINT);
-		checkDirectory(cmcGeneratedPngDirectory, DIR_CMC_GEN_PNG_PATH_PROBLEM_HINT);
-		log.debug(loadingDirectoryCmcIn);
-		processFiles(loadingDirectoryCmcIn, loadingDirectoryCmcRenamed, loadingDirectoryCmcProcessed, cmcGeneratedCsvDirectory, cmcGeneratedPngDirectory, cmcProcessFilesConsumer);
+	private void processPngRenameCmcFiles() {
+		checkDirectory(cmcInRawDirectory, DIR_CMC_IN_RAW);
+		checkDirectory(cmcProcRenamingDirectory, DIR_CMC_PROC_RENAMING);
+		checkDirectory(cmcOutRenamedDirectory, DIR_CMC_OUT_RENAMED);
+		log.debug(cmcInRawDirectory);
+		processFiles(cmcInRawDirectory, cmcProcRenamingDirectory, cmcOutRenamedDirectory, preprocessingCmcProcessFilesConsumer);
 	}
 
-	private void processFiles(String loadingDirectoryIn,
-							  String loadingDirectoryRenamed,
-							  String loadingDirectoryProcessed,
-							  String generatedCsvDirectory,
-							  String generatedPngDirectory,
+	private void processDataExtractCmcFiles() {
+		checkDirectory(cmcInExtractDirectory, DIR_CMC_IN_EXTRACT);
+		checkDirectory(cmcProcExtractingDirectory, DIR_CMC_PROC_EXTRACTING);
+		checkDirectory(cmcOutExtractedDirectory, DIR_CMC_OUT_EXTRACTED);
+		log.debug(cmcInExtractDirectory);
+		processFiles(cmcInExtractDirectory, cmcProcExtractingDirectory, cmcOutExtractedDirectory, extractChartAsFragmentCsvCmcProcessFilesConsumer);
+	}
+
+	private void processCsvMergeCmcFiles() {
+		checkDirectory(cmcInFragmentedDirectory, DIR_CMC_IN_FRAGMENTED);
+		checkDirectory(cmcProcMergingDirectory, DIR_CMC_PROC_MERGING);
+		checkDirectory(cmcOutMergedDirectory, DIR_CMC_OUT_MERGED);
+		log.debug(cmcInFragmentedDirectory);
+		processFiles(cmcInFragmentedDirectory, cmcProcMergingDirectory, cmcOutMergedDirectory, mergeCsvsFilesForDayCmcProcessFilesConsumer);
+	}
+
+	private void processFiles(String inDirectory,
+							  String procDirectory,
+							  String outDirectory,
 							  ProcessFilesConsumer processFilesConsumer) {
-		Path path = Paths.get(loadingDirectoryIn);
+		Path path = Paths.get(inDirectory);
 		List<Path> pathsToFiles;
 		try {
 			pathsToFiles = Files.list(path)
@@ -119,29 +162,30 @@ public class MainScheduler {
 		}
 		if (!pathsToFiles.isEmpty()) {
 			for (Path pathToFile : pathsToFiles) {
-				processFilesConsumer.accept(new PathsDto(loadingDirectoryProcessed, loadingDirectoryRenamed, generatedCsvDirectory, generatedPngDirectory, pathToFile));
+				processFilesConsumer.accept(new PathsDto(procDirectory, outDirectory, pathToFile));
 			}
 		} else {
 			log.info("No files to process.");
 		}
 	}
 
-	private void checkDirectory(String directoryPath, String loggerHint) {
+	private void checkDirectory(String directoryPath, String propertyName) {
+		String directoryPathWithHint = "Property " + propertyName + " problem. Should be Read-Write directory. Hint: ";
 		Path path = Paths.get(directoryPath);
 		if (!Files.exists(path)) {
-			log.debug(loggerHint + "directory does not exist.");
+			log.debug(directoryPathWithHint + "directory does not exist.");
 			return;
 		}
 		if (!Files.isDirectory(path)) {
-			log.debug(loggerHint + "is not a directory.");
+			log.debug(directoryPathWithHint + "is not a directory.");
 			return;
 		}
 		if (!Files.isReadable(path)) {
-			log.debug(loggerHint + "is not readable.");
+			log.debug(directoryPathWithHint + "is not readable.");
 			return;
 		}
 		if (!Files.isWritable(path)) {
-			log.debug(loggerHint + "is not writable.");
+			log.debug(directoryPathWithHint + "is not writable.");
 			return;
 		}
 		try {

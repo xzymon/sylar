@@ -10,7 +10,7 @@ public class ColorReplacementHelper {
 	public static final int GRAY_CACACA = -3487030; // 0xffcacaca = #cacaca
 
 	public static final int BARELY_BLACK_121212 = -15592942; // 0xff121212 = #121212
-	public static final int BARELY_BLACK_PLUS_B_121213 = -15592942; // 0xff121213 = #121213
+	public static final int BARELY_BLACK_PLUS_B_121213 = -15592941; // 0xff121213 = #121213
 	public static final int BARELY_BLACK_PLUS_G_121312 = -15592686; // 0xff121312 = #121312
 	public static final int BARELY_BLACK_PLUS_GB_121313 = -15592685; // 0xff121313 = #121313
 	public static final int BARELY_BLACK_PLUS_R_131212 = -15527406; // 0xff131212 = #131212

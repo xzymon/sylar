@@ -79,6 +79,7 @@ public class FontSize17FloatingCharacters {
         WIDTH_11_MAP.put(FontSize17Width11.MONO_LETTER_LOWER_A_W11_A, "a");
         WIDTH_11_MAP.put(FontSize17Width11.MONO_LETTER_LOWER_S_W11_A, "s");
         WIDTH_11_MAP.put(FontSize17Width11.MONO_LETTER_LOWER_Z_W11_A, "z");
+        WIDTH_11_MAP.put(FontSize17Width11.MONO_LETTER_LOWER_Z_ACUTE_W11_A, "ź");
 
         WIDTH_12_MAP.put(FontSize17Width12.MONO_DIGIT_2_W12_A, "2");
         WIDTH_12_MAP.put(FontSize17Width12.MONO_DIGIT_7_W12_A, "7");

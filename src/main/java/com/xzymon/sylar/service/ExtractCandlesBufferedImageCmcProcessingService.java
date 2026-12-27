@@ -1,15 +1,15 @@
 package com.xzymon.sylar.service;
 
-import com.xzymon.sylar.constants.Interval;
+import com.xzymon.sylar.constants.*;
 import com.xzymon.sylar.constants.framecoords.CmcFrameCoordsConstants;
-import com.xzymon.sylar.constants.IntervalHelper;
-import com.xzymon.sylar.constants.MonthPlMapping;
-import com.xzymon.sylar.constants.ValorNameHelper;
-import com.xzymon.sylar.constants.marker.MarkerCharacter;
+import com.xzymon.sylar.constants.framecoords.FrameCoordsNames;
+import com.xzymon.sylar.constants.marker.MarkerHeight07Character;
+import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
 import com.xzymon.sylar.exception.*;
 import com.xzymon.sylar.helper.*;
 import com.xzymon.sylar.model.*;
 import com.xzymon.sylar.predicate.*;
+import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -21,76 +21,53 @@ import java.math.RoundingMode;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+
+import static com.xzymon.sylar.config.SylarLogs.PHASE;
 
 @Service
 @Slf4j
-public class CandleCmcBufferedImageProcessingService implements CmcBufferedImageProcessingService {
+public class ExtractCandlesBufferedImageCmcProcessingService implements CmcProcessingService, BufferedImageCmcProcessingService, CsvOutputService {
 	private static final int CHECK_MARGIN = 3;
 	private static final int FRAME_LINE_WIDTH = 1;
 	private static final int HGAUGE_SAFE_DISTANCE = 31;
 	private static final String EMPTY_TEXT_SEGMENT = "!!!EMPTY TEXT SEGMENT!!!";
 
-	@Value("${default.year}")
-	private Integer defaultYearForNewFilename;
+	// odwrotność nazwy budowanej w prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode:
+	// "%s_b%s_v%s_%s_%s_%s.png" -> valor _b interval _v uiVersion _ datePart _ transferOrdinal _ snapshotOrdinal _ flags .png
+	private static final Pattern RENAMED_CHART_PNG_PATTERN = Pattern.compile(
+			"^(?<valor>.+)_b(?<interval>\\d{2}[smhd])_v(?<uiVersion>\\d{2})_(?<datePart>\\d{8}T\\d{6})_(?<transferOrdinal>[^_]{3})_(?<snapshotOrdinal>[^_]{4})_(?<flags>[Tt][Nn][Ww])\\.png$");
+	// odwrotność nazwy budowanej w prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode:
+	// "nc_v%s_%s_%s.png" -> nc _v uiVersion _ datePart _ transferOrdinal _ snapshotOrdinal .png
+	private static final Pattern RENAMED_NOT_CHART_PNG_PATTERN = Pattern.compile(
+			"^nc_v(?<uiVersion>\\d{2})_(?<datePart>\\d{8}T\\d{6})_(?<transferOrdinal>[^_]{3})_(?<snapshotOrdinal>[^_]{4})\\.png$");
 
-	@Value("${processing.files.rename}")
-	private boolean renameFiles;
+	// pipe-separated lista wartości odpowiadających property 'name' w enumie CmcProcessingMaiorPhase,
+	// np. "recognize raw png|rename png" - parsowana do zbioru w initActivatedMaiorPhases()
+	@Value("${cmc.processing.activated.maior.phases}")
+	private String activatedMaiorPhasesRaw;
+
+	Set<CmcProcessingMaiorPhase> activatedMaiorPhases;
+
+	@PostConstruct
+	void initActivatedMaiorPhases() {
+		activatedMaiorPhases = Arrays.stream(activatedMaiorPhasesRaw.split("\\|"))
+				.map(String::trim)
+				.map(CmcProcessingMaiorPhase::fromString)
+				.collect(Collectors.toSet());
+	}
 
 	@Override
-	public CmcRawDataContainer extractRawDataFromImage(BufferedImage image, Path inputPath) throws IOException {
+	public CmcRawDataContainer extractRawDataFromImage(BufferedImage image, Map<String, ExtractedTagObject> metadataMap, Path inputPath) throws IOException {
 		CmcRawDataContainer rawDataContainer = new CmcRawDataContainer();
+		rawDataContainer.setExtractedMetadataMap(metadataMap);
 
 		rawDataContainer.setSourceFileName(inputPath.getFileName().toString());
-
-		extractSnapshotDateTimeAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.SNAPSHOT_DATETIME, image);
-		determineIfIsNotChartMarker(rawDataContainer, CmcFrameCoordsConstants.NOT_CHART_MARKER, image);
-
-		// dalsze pobieranie danych nie ma sensu jeżeli to jednak nie jest prawidłowy obraz z wykresem
-		if (!rawDataContainer.isNotChart()) {
-			extractValorNameAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.VALOR_NAME, image);
-
-			determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.NARROW_TOOLBOX_MARKER, image);
-
-			// toolbox flag może się pojawić w różnym miejscu - w zależności który widok jest na zdjęciu
-			// najpierw (powyżej) przeprowadzono próbę sprawdzenia czy toolboxMarker jest obecny w położeniu charakterystycznym dla wąskiego wykresu
-			// więc poniżej jest sprawdzenie czy flaga została ustawiona -> jeżeli tak to to jest wąski wykres
-			if (rawDataContainer.isToolboxFlag()) {
-				rawDataContainer.setNarrowFlag(true);
-			} else {
-				// skoro flaga nie została ustawiona - to teraz bieżemy ustawienia charakterystyczne dla szerokiego wykresu
-				// i sprawdzamy czy zostanie wykryty toolboxMarker
-				determineIfIsToolboxMarker(rawDataContainer, CmcFrameCoordsConstants.WIDE_TOOLBOX_MARKER, image);
-				// jeżeli został wykryty toolboxMarker to ustawiamy flagę szerokiego wykresu
-				rawDataContainer.setWideFlag(rawDataContainer.isToolboxFlag());
-			}
-
-			if (rawDataContainer.isToolboxFlag()) {
-				//jeżeli toolboxFlag jest ustawiony, to mamy do czynienia z napisem w 2 rzędach - więc próbujemy zmapować znaki z 2 rzędów
-				extractIntervalLine1AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_1, image);
-
-				extractIntervalLine2AreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_LINE_2, image);
-			} else {
-				// jeżeli nie jest ustawiony toolboxFlag - to znaczy że widok zawiera napis "Opcje" i interwał jest zapisany w jednym wierszu
-				// - zatem należy zmapować kod interwału dla znanego charakterystycznego położenia tego kodu
-				extractIntervalOptionsAreaInDataContainer(rawDataContainer, CmcFrameCoordsConstants.INTERVAL_OPTIONS, image);
-				//ale w tym wypadku nie wiadomo czy wykres jest wąski czy szeroki
-			}
-
-			extractInterval(rawDataContainer);
-
-			if (renameFiles) {
-				prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
-			}
-
-        } else {
-			if (renameFiles) {
-				prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(rawDataContainer);
-			}
-		}
 
 		/**TODO:
 		 * teraz do ustalenia - co dokładnie jest ustawiane w rawDataContainer do tego momentu
@@ -106,54 +83,154 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		 * to ten stan będzie dalej modyfikowany.
 		**/
 
-		if (!rawDataContainer.isNotChart()) {
-			log.debug("!rawDataContainer.isNotChart()");
-			if (rawDataContainer.isToolboxFlag()) {
-				log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag()");
-				if (rawDataContainer.isNarrowFlag()) {
-					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isNarrowFlag()");
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
-				}
-				if (rawDataContainer.isWideFlag()) {
-					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isWideFlag()");
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_TOOLBOX_VALUES_FRAME, image, CHECK_MARGIN);
-				}
-			} else {
-				// po prostu testujemy czy któreś wpadnie - a jak wpadnie to ustawianie odpowiedniej flagi
-				determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_NARROW_VALUES_FRAME, image, CHECK_MARGIN);
-				if (rawDataContainer.isValuesFrameFlag()) {
-					log.info("setting narrow flag");
-					rawDataContainer.setNarrowFlag(true);
+		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.LOAD_RENAMED_PNG)) {
+			PHASE.info("----> CmcProcessingMaiorPhase.LOAD_RENAMED_PNG");
+			reconstructFromPNG(rawDataContainer);
+		}
+
+		if (hasActivatedMaiorPhase(CmcProcessingMaiorPhase.READ_CHART)) {
+			PHASE.info("----> CmcProcessingMaiorPhase.READ_CHART");
+
+			FrameCoords frameCoords;
+			if (!rawDataContainer.isAppNotChart()) {
+				log.debug("!rawDataContainer.isNotChart()");
+				if (rawDataContainer.isToolboxFlag()) {
+					log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag()");
+					if (rawDataContainer.isNarrowFlag()) {
+						log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isNarrowFlag()");
+						frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.DEFAULT_NARROW_TOOLBOX_VALUES_FRAME);
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, frameCoords, image, CHECK_MARGIN);
+					}
+					if (rawDataContainer.isWideFlag()) {
+						log.debug("!rawDataContainer.isNotChart() && rawDataContainer.isToolboxFlag() && rawDataContainer.isWideFlag()");
+						frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.DEFAULT_WIDE_TOOLBOX_VALUES_FRAME);
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, frameCoords, image, CHECK_MARGIN);
+					}
 				} else {
-					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, CmcFrameCoordsConstants.DEFAULT_WIDE_VALUES_FRAME, image, CHECK_MARGIN);
+					// po prostu testujemy czy któreś wpadnie - a jak wpadnie to ustawianie odpowiedniej flagi
+					frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.DEFAULT_NARROW_VALUES_FRAME);
+					determineValuesFrameCoordsByMatchingCorners(rawDataContainer, frameCoords, image, CHECK_MARGIN);
 					if (rawDataContainer.isValuesFrameFlag()) {
-						log.info("setting wide flag");
-						rawDataContainer.setWideFlag(true);
+						log.info("setting narrow flag");
+						rawDataContainer.setNarrowFlag(true);
+					} else {
+						frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.DEFAULT_WIDE_VALUES_FRAME);
+						determineValuesFrameCoordsByMatchingCorners(rawDataContainer, frameCoords, image, CHECK_MARGIN);
+						if (rawDataContainer.isValuesFrameFlag()) {
+							log.info("setting wide flag");
+							rawDataContainer.setWideFlag(true);
+						}
 					}
 				}
-			}
 
-			if (rawDataContainer.isValuesFrameFlag()) {
-				log.info("values frame detected");
-				// wykrywanie napisów na osiach
-				// oś X - konkretne texty odnoszą się do prowadnic pionowych
-				extractVerticalGaugesLocations(rawDataContainer, image);
-				// oś Y - konkretne texty odnoszą się do prowadnic poziomych
-				extractHorizontalGaugesLocations(rawDataContainer, image);
-				// tworzenie surowych świec z wykresu
-				extractPartialCandles(rawDataContainer, image);
-				mergePartialCandles(rawDataContainer);
-				// mapowanie położenia na osi X na czas
-				extractTextOnTimeAxis(rawDataContainer, image);
-				//fillTimeAxisWithTimeReferencePoints(rawDataContainer);
-				bindCandleCollectorsToTimeReferencePoints(rawDataContainer);
-				// mapowanie połozenia na osi Y na wartość
-				bindCandlesToValueAxis(rawDataContainer);
-				createRawDataNipponCandles(rawDataContainer);
+				if (rawDataContainer.isValuesFrameFlag()) {
+					log.info("values frame detected");
+					// wykrywanie napisów na osiach
+					// oś X - konkretne texty odnoszą się do prowadnic pionowych
+					extractVerticalGaugesLocations(rawDataContainer, image);
+					// oś Y - konkretne texty odnoszą się do prowadnic poziomych
+					extractHorizontalGaugesLocations(rawDataContainer, image);
+					// tworzenie surowych świec z wykresu
+					extractPartialCandles(rawDataContainer, image);
+					mergePartialCandles(rawDataContainer);
+					// mapowanie położenia na osi X na czas
+					extractTextOnTimeAxis(rawDataContainer, image);
+					//fillTimeAxisWithTimeReferencePoints(rawDataContainer);
+					bindCandleCollectorsToTimeReferencePoints(rawDataContainer);
+					// mapowanie połozenia na osi Y na wartość
+					bindCandlesToValueAxis(rawDataContainer);
+					createRawDataNipponCandles(rawDataContainer);
+				}
 			}
 		}
 
 		return rawDataContainer;
+	}
+
+	// Operacja odwrotna do budowania nazwy pliku w trybie zmiany nazwy PNG
+	// (prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode / prepareNotChart...).
+	// Na podstawie samej nazwy pliku odtwarza w kontenerze stan, jaki istniał w momencie tej zmiany nazwy:
+	// nazwę waloru, interwał, wersję UI, część datę/czas oraz flagi (toolbox/narrow/wide).
+	// "Bezpiecznie" - tzn. nie rzuca wyjątkami przy nieoczekiwanej nazwie; loguje ostrzeżenie i pomija to,
+	// czego nie udało się zrekonstruować.
+	private void reconstructFromPNG(CmcRawDataContainer rawDataContainer) {
+		String sourceFileName = rawDataContainer.getSourceFileName();
+		if (sourceFileName == null || sourceFileName.isBlank()) {
+			log.warn("reconstructFromPNG: brak nazwy pliku źródłowego - pomijam rekonstrukcję");
+			return;
+		}
+
+		// wariant 'not chart' - nie jest to wykres
+		Matcher notChartMatcher = RENAMED_NOT_CHART_PNG_PATTERN.matcher(sourceFileName);
+		if (notChartMatcher.matches()) {
+			rawDataContainer.setAppNotChart(true);
+			reconstructUiVersion(rawDataContainer, notChartMatcher.group("uiVersion"));
+			rawDataContainer.setDateTimePartForPNGFileRenamingMode(notChartMatcher.group("datePart"));
+			log.info("reconstructFromPNG: zrekonstruowano stan z nazwy pliku 'not chart': {}", sourceFileName);
+			return;
+		}
+
+		// wariant wykresu - 5 wartości odpowiadających zmiennym z linii budującej nazwę
+		Matcher chartMatcher = RENAMED_CHART_PNG_PATTERN.matcher(sourceFileName);
+		if (!chartMatcher.matches()) {
+			log.warn("reconstructFromPNG: nazwa pliku '{}' nie pasuje do wzorca zmienionej nazwy PNG - pomijam rekonstrukcję", sourceFileName);
+			return;
+		}
+
+		rawDataContainer.setAppNotChart(false);
+		reconstructValorName(rawDataContainer, chartMatcher.group("valor"));
+		reconstructInterval(rawDataContainer, chartMatcher.group("interval"));
+		reconstructUiVersion(rawDataContainer, chartMatcher.group("uiVersion"));
+		rawDataContainer.setDateTimePartForPNGFileRenamingMode(chartMatcher.group("datePart"));
+		rawDataContainer.setTransferOrdinalNumber(chartMatcher.group("transferOrdinal"));
+		rawDataContainer.setSnapshotOrdinalNumber(chartMatcher.group("snapshotOrdinal"));
+		reconstructFlags(rawDataContainer, chartMatcher.group("flags"));
+
+		log.info("reconstructFromPNG: zrekonstruowano stan z nazwy pliku '{}'", sourceFileName);
+	}
+
+	// odwrotność: mappedValorNameText = VALOR_NAME_MAP.get(rawValorNameText) - szukamy klucza po wartości
+	private static void reconstructValorName(CmcRawDataContainer rawDataContainer, String mappedValorNameText) {
+		String rawValorNameText = ValorNameHelper.VALOR_NAME_MAP.entrySet().stream()
+				.filter(entry -> entry.getValue().equals(mappedValorNameText))
+				.map(Map.Entry::getKey)
+				.findFirst()
+				.orElse(null);
+		if (rawValorNameText == null) {
+			log.warn("reconstructFromPNG: nieznana nazwa waloru w nazwie pliku: {}", mappedValorNameText);
+			return;
+		}
+		rawDataContainer.getValorNameArea().setExtractedText(rawValorNameText);
+	}
+
+	private static void reconstructInterval(CmcRawDataContainer rawDataContainer, String fileNameComponent) {
+		Interval interval = Interval.getIntervalByFileNameComponent(fileNameComponent);
+		if (interval == null) {
+			log.warn("reconstructFromPNG: nieznany interwał w nazwie pliku: {}", fileNameComponent);
+			return;
+		}
+		rawDataContainer.setInterval(interval);
+	}
+
+	private static void reconstructUiVersion(CmcRawDataContainer rawDataContainer, String uiVersionNumber) {
+		try {
+			rawDataContainer.setUiVersion(UIVersion.fromString(uiVersionNumber));
+		} catch (IllegalArgumentException e) {
+			log.warn("reconstructFromPNG: nieznana wersja UI w nazwie pliku: {}", uiVersionNumber);
+		}
+	}
+
+	// odwrotność: flagsString = toolboxFlagString + narrowFlagString + wideFlagString
+	// (T/t -> toolbox, N/n -> narrow, W/w -> wide)
+	private static void reconstructFlags(CmcRawDataContainer rawDataContainer, String flags) {
+		rawDataContainer.setToolboxFlag(flags.charAt(0) == 'T');
+		rawDataContainer.setNarrowFlag(flags.charAt(1) == 'N');
+		rawDataContainer.setWideFlag(flags.charAt(2) == 'W');
+	}
+
+	@Override
+	public boolean hasActivatedMaiorPhase(CmcProcessingMaiorPhase maiorPhase) {
+		return activatedMaiorPhases.contains(maiorPhase);
 	}
 
 	private void mergePartialCandles(CmcRawDataContainer rawDataContainer) {
@@ -230,10 +307,10 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		if (frameCoords != null) {
 			TextPixelFlattenedArea timeAxisArea = rawDataContainer.getTimeAxisArea();
 			//snapshotDateTimeArea.setPixelArea(extractFrameAsImage("snapshotDateTime", rawDataContainer.getSnapshotDateTimeFC(), genPngDir, image));
-			timeAxisArea.setPixelArea(extractPixelsFromFrame(rawDataContainer.getTimeAxisFC(), image));
+			timeAxisArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getTimeAxisFC(), image));
 			timeAxisArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 			timeAxisArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-			int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(timeAxisArea);
+			int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(timeAxisArea);
 			//scannedVertically - z tej tablicy można wnioskować jak powinna zostać rozbita przestrzeń z frameCoords
 			int minSeparatorGap = 14; //arbitralnie - zobaczymy co z tego wyjdzie
 			List<Segment> segments = new ArrayList<>();
@@ -316,9 +393,9 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 				// ja sobie tu na to po prostu ustawiam stałą reprezentującą tą sytuację
 				detectedText = EMPTY_TEXT_SEGMENT;
 			} else {
-				segmentArea.setPixelArea(extractPixelsFromFrame(segmentFC, image));
-				int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(segmentArea);
-				detectedText = detectTrimmedCharsAndRun(scannedVertically, segmentArea, Map.of(), new AdvancedRecoloring30FontSize17ReportingUnknownTrimmedShapePredicate());
+				segmentArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(segmentFC, image));
+				int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(segmentArea);
+				detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, segmentArea, Map.of(), new AdvancedRecoloring30FontSize17ReportingUnknownTrimmedShapePredicate());
 			}
 			segmentArea.setExtractedText(detectedText);
 			log.info("extracted text for Time Axis Area: {}", detectedText);
@@ -346,182 +423,18 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		return null;
 	}
 
-	private static void extractInterval(CmcRawDataContainer rawDataContainer) {
-		String intervalText = null;
-		if (rawDataContainer.isToolboxFlag()) {
-			String rawIntevalLine1 = rawDataContainer.getIntervalLine1Area().getExtractedText();
-			log.info("extractInterval: rawIntevalLine1: {}", rawIntevalLine1);
-			String rawIntevalLine2 = rawDataContainer.getIntervalLine2Area().getExtractedText();
-			log.info("extractInterval: rawIntevalLine2: {}", rawIntevalLine2);
-
-			if (rawIntevalLine1 != null && rawIntevalLine2 != null) {
-				String mappedIntervalLine1 = IntervalHelper.LENGTHS_MAP.get(rawIntevalLine1);
-				if (mappedIntervalLine1 == null) {
-					throw new IntervalExtractException("Unknown interval line 1 text: " + rawIntevalLine1);
-				}
-				String mappedIntervalLine2 = IntervalHelper.UNITS_MAP.get(rawIntevalLine2);
-				if (mappedIntervalLine2 == null) {
-					throw new IntervalExtractException("Unknown interval line 2 text: " + rawIntevalLine2);
-				}
-				intervalText = mappedIntervalLine1 + mappedIntervalLine2;
-			}
-		} else {
-			String rawIntervalOptions = rawDataContainer.getIntervalOptionsArea().getExtractedText();
-			log.info("extractInterval: rawIntervalOptions: {}", rawIntervalOptions);
-			intervalText = rawIntervalOptions;
-		}
-		if (intervalText == null) {
-			throw new IntervalExtractException("Interval text cannot be null after processing");
-		}
-		Interval interval = Interval.getIntervalByName(intervalText);
-		if (interval == null) {
-			throw new IntervalExtractException("Unknown interval: " + intervalText);
-		}
-		rawDataContainer.setInterval(interval);
-	}
-
-	private static void prepareChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(CmcRawDataContainer rawDataContainer) {
-		String datePart = rawDataContainer.getDateTimePartForPNGFileRenamingMode();
-		String rawValorNameText = rawDataContainer.getValorNameArea().getExtractedText();
-
-		if (rawValorNameText != null) {
-			String mappedValorNameText = ValorNameHelper.VALOR_NAME_MAP.get(rawValorNameText);
-			if (mappedValorNameText == null) {
-				throw new RuntimeException("Unknown valor name text: " + rawValorNameText);
-			}
-
-			String extractedOrdinalNumber = rawDataContainer.getSourceFileName().substring(4, 8);
-			String intervalFileNameComponent = rawDataContainer.getInterval().getFileNameComponent();
-			String uiVersion = rawDataContainer.getUiVersion().toString();
-			String toolboxFlagString = rawDataContainer.isToolboxFlag() ? "T" : "t";
-			String narrowFlagString = rawDataContainer.isNarrowFlag() ? "N" : "n";
-			String wideFlagString = rawDataContainer.isWideFlag() ? "W" : "w";
-			String flagsString = toolboxFlagString + narrowFlagString + wideFlagString;
-			String newValue = String.format("%s_b%s_v%s_%s_%s_%s.png", mappedValorNameText, intervalFileNameComponent, uiVersion, datePart, extractedOrdinalNumber, flagsString);
-			rawDataContainer.setSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(newValue);
-		}
-	}
-
-	private static void prepareNotChartSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(CmcRawDataContainer rawDataContainer) {
-		String ordinalNumber = rawDataContainer.getSourceFileName().substring(4, 8);
-		String uiVersion = rawDataContainer.getUiVersion().toString();
-		String proposedNewName = String.format("nc_v%s_%s_%s.png", uiVersion, rawDataContainer.getDateTimePartForPNGFileRenamingMode(), ordinalNumber);
-		rawDataContainer.setSnapshotDateTimeBasedFileNameForPNGFileRenamingMode(proposedNewName);
-	}
-
-	private void extractSnapshotDateTimeAreaInDataContainer(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setSnapshotDateTimeFC(frameCoords);
-		TextPixelFlattenedArea snapshotDateTimeArea = rawDataContainer.getSnapshotDateTimeArea();
-		//snapshotDateTimeArea.setPixelArea(extractFrameAsImage("snapshotDateTime", rawDataContainer.getSnapshotDateTimeFC(), genPngDir, image));
-		snapshotDateTimeArea.setPixelArea(extractPixelsFromFrame(rawDataContainer.getSnapshotDateTimeFC(), image));
-		snapshotDateTimeArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		snapshotDateTimeArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(snapshotDateTimeArea);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, snapshotDateTimeArea, Map.of(), new FontSize17ReportingUnknownTrimmedShapePredicate());
-		snapshotDateTimeArea.setExtractedText(detectedText);
-		String[] splitted = detectedText.split(" ");
-		if (splitted.length == 4) {
-			LocalTime localTime = LocalTime.parse(splitted[0], DateTimeFormatter.ofPattern("HH:mm"));
-			Integer day = Integer.parseInt(splitted[2]);
-			Integer month = MonthPlMapping.MAC_MMM_TO_INT.get(splitted[3]);
-			LocalDateTime snapshotDateTime = LocalDateTime.of(defaultYearForNewFilename, month, day, localTime.getHour(), localTime.getMinute());
-			rawDataContainer.setDateTimePartForPNGFileRenamingMode(DateTimeFormatter.ofPattern("yyyyMMdd").format(snapshotDateTime) + "T" + DateTimeFormatter.ofPattern("HHmm").format(snapshotDateTime));
-		}
-	}
-
-	private static void determineIfIsNotChartMarker(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setNotChartMarkerFC(frameCoords);
-		TextPixelFlattenedArea notChartMarkerArea = rawDataContainer.getNotChartMarkerArea();
-		notChartMarkerArea.setPixelArea(extractPixelsFromFrame(rawDataContainer.getNotChartMarkerFC(), image));
-		notChartMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		notChartMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(notChartMarkerArea);
-		try {
-			String detectedText = detectTrimmedCharsAndRun(scannedVertically, notChartMarkerArea, Map.of(), new MarkerReportingUnknownTrimmedShapePredicate());
-			rawDataContainer.setNotChart(detectedText.equals(MarkerCharacter.NOT_CHART));
-		} catch (RuntimeException e) {
-			rawDataContainer.setNotChart(false);
-		}
-	}
-
-	private static void determineIfIsToolboxMarker(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setToolboxMarkerFC(frameCoords);
-		TextPixelFlattenedArea toolboxMarkerArea = rawDataContainer.getToolboxMarkerArea();
-		int[] pixelArea = extractPixelsFromFrame(rawDataContainer.getToolboxMarkerFC(), image);
-		toolboxMarkerArea.setPixelArea(recolorAllWithMap(ColorReplacementHelper.BARELY_BLACK_DEVIATIONS, pixelArea));
-		toolboxMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		toolboxMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(toolboxMarkerArea);
-		try {
-			String detectedText = detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerReportingUnknownTrimmedShapePredicate());
-			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerCharacter.TOOLBOX));
-		} catch (RuntimeException e) {
-			rawDataContainer.setToolboxFlag(false);
-		}
-	}
-
-	private static void extractValorNameAreaInDataContainer(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setValorNameFC(frameCoords);
-		TextPixelFlattenedArea valorNameArea = rawDataContainer.getValorNameArea();
-		valorNameArea.setPixelArea(extractPixelsFromFrame(rawDataContainer.getValorNameFC(), image));
-		valorNameArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		valorNameArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(valorNameArea);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, valorNameArea, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize27ReportingUnknownTrimmedShapePredicate());
-		String trimmedText = detectedText.trim();
-		valorNameArea.setExtractedText(trimmedText);
-	}
-
-	private static void extractIntervalLine1AreaInDataContainer(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setIntervalLine1FC(frameCoords);
-		TextPixelFlattenedArea intervalLine1Area = rawDataContainer.getIntervalLine1Area();
-		int[] pixelArea = extractPixelsFromFrame(rawDataContainer.getIntervalLine1FC(), image);
-		intervalLine1Area.setPixelArea(recolorAllWithMap(ColorReplacementHelper.BARELY_BLACK_DEVIATIONS, pixelArea));
-		intervalLine1Area.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		intervalLine1Area.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(intervalLine1Area);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, intervalLine1Area, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize22ReportingUnknownTrimmedShapePredicate());
-		String trimmedText = detectedText.trim();
-		intervalLine1Area.setExtractedText(trimmedText);
-	}
-
-	private static void extractIntervalLine2AreaInDataContainer(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setIntervalLine2FC(frameCoords);
-		TextPixelFlattenedArea intervalLine2Area = rawDataContainer.getIntervalLine2Area();
-		int[] pixelArea = extractPixelsFromFrame(rawDataContainer.getIntervalLine2FC(), image);
-		intervalLine2Area.setPixelArea(recolorAllWithMap(ColorReplacementHelper.BARELY_BLACK_DEVIATIONS, pixelArea));
-		intervalLine2Area.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		intervalLine2Area.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(intervalLine2Area);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, intervalLine2Area, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize16ReportingUnknownTrimmedShapePredicate());
-		String trimmedText = detectedText.trim();
-		intervalLine2Area.setExtractedText(trimmedText);
-	}
-
-	private static void extractIntervalOptionsAreaInDataContainer(CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
-		rawDataContainer.setIntervalOptionsFC(frameCoords);
-		TextPixelFlattenedArea intervalOptionsArea = rawDataContainer.getIntervalOptionsArea();
-		intervalOptionsArea.setPixelArea(extractPixelsFromFrame(rawDataContainer.getIntervalOptionsFC(), image));
-		intervalOptionsArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
-		intervalOptionsArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(intervalOptionsArea);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, intervalOptionsArea, ColorReplacementHelper.INTERVAL_OPTIONS, new FontSize20ReportingUnknownTrimmedShapePredicate());
-		String trimmedText = detectedText.trim();
-		intervalOptionsArea.setExtractedText(trimmedText);
-	}
-
 	private void determineValuesFrameCoordsByMatchingCorners(CmcRawDataContainer rawDataContainer, FrameCoords defaultValuesFrame, BufferedImage image, int margin) throws IOException {
 		FrameCoords topLeftFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getLeft(), defaultValuesFrame.getTop(), margin);
-		boolean topLeftCornerFlag = checkCornerExistence(topLeftFC, image, MarkerCharacter.CORNER_TOP_LEFT_7);
+		boolean topLeftCornerFlag = checkCornerExistence(topLeftFC, image, MarkerHeight07Character.CORNER_TOP_LEFT_7);
 
 		FrameCoords topRightFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getRight(), defaultValuesFrame.getTop(), margin);
-		boolean topRightCornerFlag = checkCornerExistence(topRightFC, image, MarkerCharacter.CORNER_TOP_RIGHT_7);
+		boolean topRightCornerFlag = checkCornerExistence(topRightFC, image, MarkerHeight07Character.CORNER_TOP_RIGHT_7);
 
 		FrameCoords bottomRightFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getRight(), defaultValuesFrame.getBottom(), margin);
-		boolean bottomRightCornerFlag = checkCornerExistence(bottomRightFC, image, MarkerCharacter.CORNER_BOTTOM_RIGHT_7);
+		boolean bottomRightCornerFlag = checkCornerExistence(bottomRightFC, image, MarkerHeight07Character.CORNER_BOTTOM_RIGHT_7);
 
 		FrameCoords bottomLeftFC = getFrameCoordsWithMarginForXY(defaultValuesFrame.getLeft(), defaultValuesFrame.getBottom(), margin);
-		boolean bottomLeftCornerFlag = checkCornerExistence(bottomLeftFC, image, MarkerCharacter.CORNER_BOTTOM_LEFT_7);
+		boolean bottomLeftCornerFlag = checkCornerExistence(bottomLeftFC, image, MarkerHeight07Character.CORNER_BOTTOM_LEFT_7);
 
 		if (topLeftCornerFlag && topRightCornerFlag && bottomRightCornerFlag && bottomLeftCornerFlag) {
 			rawDataContainer.setValuesFrame(defaultValuesFrame);
@@ -541,13 +454,13 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 	private boolean checkCornerExistence(FrameCoords frameCoords, BufferedImage image, String expectedTextToDetect) throws IOException {
 		log.info("checking corner existence - expecting text: " + expectedTextToDetect);
 		TextPixelFlattenedArea valuesFrameTopLeftArea = new TextPixelFlattenedArea();
-		valuesFrameTopLeftArea.setPixelArea(extractPixelsFromFrame(frameCoords, image));
+		valuesFrameTopLeftArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(frameCoords, image));
 		valuesFrameTopLeftArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		valuesFrameTopLeftArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(valuesFrameTopLeftArea);
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(valuesFrameTopLeftArea);
 		String detectedText;
 		try {
-			detectedText = detectCharAndRun(scannedVertically, valuesFrameTopLeftArea, ColorReplacementHelper.INTERVAL_OPTIONS, new AdvancedRecoloring60MarkerReportingUnknownTrimmedShapePredicate());
+			detectedText = detectCharAndRun(scannedVertically, valuesFrameTopLeftArea, ColorReplacementHelper.INTERVAL_OPTIONS, new AdvancedRecoloring60MarkerHeight07ReportingUnknownTrimmedShapePredicate());
 			log.info("detected: " + detectedText);
 		} catch (RuntimeException e) {
 			return false;
@@ -572,10 +485,10 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 	private List<Integer> detectReferencePointsForVerticalGauges(BufferedImage image, FrameCoords valuesFrame) throws IOException {
 		FrameCoords frameCoords = new FrameCoords(valuesFrame.getTop()-CHECK_MARGIN, valuesFrame.getRight(), valuesFrame.getTop(), valuesFrame.getLeft());
 		TextPixelFlattenedArea referencePointsFrameArea = new TextPixelFlattenedArea();
-		referencePointsFrameArea.setPixelArea(extractPixelsFromFrame(frameCoords, image));
+		referencePointsFrameArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(frameCoords, image));
 		referencePointsFrameArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		referencePointsFrameArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(referencePointsFrameArea);
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(referencePointsFrameArea);
 		// można po prostu brać wartości z scannedVertically - tam gdzie jest 3 - tam jest referencePoint
 		// tylko trzeba znormalizować położenie (do rozważenia)
 		List<Integer> gauges = new ArrayList<>();
@@ -789,7 +702,7 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		//FrameCoords frameCoords = new FrameCoords(valuesFrame.getTop(), valuesFrame.getRight()+4, valuesFrame.getBottom(), valuesFrame.getRight()+1);
 		FrameCoords frameCoords = new FrameCoords(valuesFrame.getTop(), valuesFrame.getRight()+FRAME_LINE_WIDTH+CHECK_MARGIN, valuesFrame.getBottom(), valuesFrame.getRight()+FRAME_LINE_WIDTH);
 		TextPixelFlattenedArea referencePointsFrameArea = new TextPixelFlattenedArea();
-		referencePointsFrameArea.setPixelArea(extractPixelsFromFrame(frameCoords, image));
+		referencePointsFrameArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(frameCoords, image));
 		referencePointsFrameArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		referencePointsFrameArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 
@@ -809,8 +722,8 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		//FrameCoords frameCoords = new FrameCoords(valuesFrame.getTop(), valuesFrame.getRight()+4, valuesFrame.getBottom(), valuesFrame.getRight()+1);
 		FrameCoords frameCoords = new FrameCoords(valuesFrame.getTop(), valuesFrame.getRight()+FRAME_LINE_WIDTH+CHECK_MARGIN, valuesFrame.getBottom(), valuesFrame.getRight()+FRAME_LINE_WIDTH);
 		TextPixelFlattenedArea referencePointsFrameArea = new TextPixelFlattenedArea();
-		int[] pixelArea = extractPixelsFromFrame(frameCoords, image);
-		referencePointsFrameArea.setPixelArea(recolorAllWithMap(ColorReplacementHelper.CURRENT_LEVEL_LINE_ERASER, pixelArea));
+		int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(frameCoords, image);
+		referencePointsFrameArea.setPixelArea(BufferedImageHelper.recolorAllWithMap(ColorReplacementHelper.CURRENT_LEVEL_LINE_ERASER, pixelArea));
 		referencePointsFrameArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		referencePointsFrameArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 
@@ -828,12 +741,12 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 
 	private static void extractHorizontalGaugeAreaInDataContainer(int referencePoint, CmcRawDataContainer rawDataContainer, FrameCoords frameCoords, BufferedImage image) throws IOException {
 		TextPixelFlattenedArea hGaugeArea = new TextPixelFlattenedArea();
-		int[] pixelArea = extractPixelsFromFrame(frameCoords, image);
+		int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(frameCoords, image);
 		hGaugeArea.setPixelArea(recolorPixelArrayCuttingOffAllBeneathThresholdForChannels(pixelArea, 36, 36, 36, 0, 0, 0));
 		hGaugeArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		hGaugeArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
-		int[] scannedVertically = scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(hGaugeArea);
-		String detectedText = detectTrimmedCharsAndRun(scannedVertically, hGaugeArea, Map.of(), new FontGaugesReportingUnknownTrimmedShapePredicate());
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(hGaugeArea);
+		String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, hGaugeArea, Map.of(), new FontGaugesReportingUnknownTrimmedShapePredicate());
 		String trimmedText = detectedText.trim();
 		hGaugeArea.setExtractedText(trimmedText);
 		rawDataContainer.getHorizontalGauges().put(referencePoint, hGaugeArea);
@@ -842,7 +755,7 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 	private void extractPartialCandles(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
 		FrameCoords frameCoords = rawDataContainer.getValuesFrame();
 		PixelFlattenedArea valuesArea = new PixelFlattenedArea();
-		valuesArea.setPixelArea(extractPixelsFromFrame(frameCoords, image));
+		valuesArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(frameCoords, image));
 		valuesArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		valuesArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		log.info("Extracting partial candles");
@@ -886,30 +799,6 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 		return subimage.getRGB(0, 0, subimage.getWidth(), subimage.getHeight(), null, 0, subimage.getWidth());
 	}
 
-	private static int[] extractPixelsFromFrame(FrameCoords frameCoords, BufferedImage image) throws IOException {
-		BufferedImage subimage = image.getSubimage(frameCoords.getLeft(), frameCoords.getTop(), frameCoords.getRight() - frameCoords.getLeft(), frameCoords.getBottom() - frameCoords.getTop());
-		return subimage.getRGB(0, 0, subimage.getWidth(), subimage.getHeight(), null, 0, subimage.getWidth());
-	}
-
-	private static int[] scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(TextPixelFlattenedArea tpfArea) {
-		return scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(tpfArea.getPixelArea(), tpfArea.getXLength(), tpfArea.getYLength());
-	}
-
-	private static int[] recolorAllWithMap(Map<Integer, Integer> recolorMap, int[] pixelArea) {
-		int[] recoloredArray = new int[pixelArea.length];
-		System.arraycopy(pixelArea, 0, recoloredArray, 0, pixelArea.length);
-		for (Map.Entry<Integer, Integer> entry : recolorMap.entrySet()) {
-			int colorToReplace = entry.getKey();
-			int colorToReplaceWith = entry.getValue();
-			for (int i = 0; i < recoloredArray.length; i++) {
-				if (recoloredArray[i] == colorToReplace) {
-					recoloredArray[i] = colorToReplaceWith;
-				}
-			}
-		}
-		return recoloredArray;
-	}
-
 	private static int[] recolorPixelArrayCuttingOffAllBeneathThresholdForChannels(int[] pixelArea, int redChannelThreshold, int greenChannelThreshold, int blueChannelThreshold, int newRed, int newGreen, int newBlue) {
 		int[] recoloredArray = new int[pixelArea.length];
 		System.arraycopy(pixelArea, 0, recoloredArray, 0, pixelArea.length);
@@ -933,30 +822,6 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 			recoloredArray[i] = (redChannel << 16) | (greenChannel << 8) | blueChannel;
 		}
 		return recoloredArray;
-	}
-
-	/**
-	 * Scans a 2D pixel array vertically and remaps the data to a monochromatic representation,
-	 * comparing each pixel's value to the top-left pixel value. The result is an array where
-	 * each element represents the count of differing pixels in each column.
-	 *
-	 * @param pixelArray an array of pixel values representing a 2D image in row-major order
-	 * @param arrWidth the width of the 2D pixel grid
-	 * @param arrHeight the height of the 2D pixel grid
-	 * @return an integer array representing the count of pixels in each column that differ
-	 *         from the top-left pixel value
-	 */
-	private static int[] scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(int[] pixelArray, int arrWidth, int arrHeight) {
-		int result[] = new int[arrWidth];
-		int topLeftColor = pixelArray[0];
-		for (int i = 0; i < arrHeight; i++) {
-			for (int j = 0; j < arrWidth; j++) {
-				if (pixelArray[i*arrWidth + j] != topLeftColor) {
-					result[j]++;
-				}
-			}
-		}
-		return result;
 	}
 
 	private static int[] scanHorizontallyRemappingToMonochromaticComparingToTopRightPixel(TextPixelFlattenedArea tpfArea) {
@@ -1136,60 +1001,6 @@ public class CandleCmcBufferedImageProcessingService implements CmcBufferedImage
 			}
 		}
 		return result;
-	}
-
-	private static String detectTrimmedCharsAndRun(int[] scannedVertically, TextPixelFlattenedArea tpfArea, Map<Integer, Integer> colorsReplacementMap, DetectedTrimmedShapePredicate predicate) {
-		return detectTrimmedCharsAndRun(scannedVertically, tpfArea.getPixelArea(), tpfArea.getXLength(), tpfArea.getYLength(), colorsReplacementMap,  predicate);
-	}
-
-	// jak sama nazwa wskazuje - ta metoda maksymalnie przycina (horyzontalnie) tablicę - a potem zbiera znaki
-	private static String detectTrimmedCharsAndRun(int[] scannedVertically, int[] pixelArray, int arrWidth, int arrHeight, Map<Integer, Integer> colorsReplacementMap, DetectedTrimmedShapePredicate predicate) {
-		boolean detected = false;
-		int startPointer = 0;
-		int charactersCount = 0;
-		int gapWhiteSpaceInsertMinLen = 5;
-		int gapLength = 0;
-		StringBuilder sharedSB = new StringBuilder();
-		for (int i = 0; i < scannedVertically.length; i++) {
-			if (!detected) {
-				if (scannedVertically[i] > 0) {
-					if (gapLength >= gapWhiteSpaceInsertMinLen && sharedSB.length() > 0) {
-						log.info("Injecting whitespace " + sharedSB);
-						sharedSB.append(" ");
-					}
-					startPointer = i;
-					detected = true;
-					gapLength = 0;
-				} else {
-					gapLength++;
-				}
-				continue;
-			}
-			if (detected && scannedVertically[i] == 0) {
-				charactersCount++;
-				detected = false;
-				//printArea(new PixelSubarea(startPointer, i-startPointer, pixelArray, arrWidth, arrHeight, "Character " + charactersCount));
-
-				boolean predicateResult = predicate.test(new PixelShapeContainer(startPointer, i-startPointer, pixelArray, arrWidth, arrHeight, "Character " + charactersCount, sharedSB, colorsReplacementMap));
-				if (!predicateResult) {
-					throw new RuntimeException("While processing detected trimmed character " + charactersCount + " at " + startPointer + " to " + (i-startPointer));
-				}
-				continue;
-			}
-			if (detected && i ==  scannedVertically.length - 1) {
-				charactersCount++;
-				detected = false;
-				//printArea(new PixelSubarea(startPointer, i-startPointer+1, pixelArray, arrWidth, arrHeight, "Character " + charactersCount));
-				boolean predicateResult = predicate.test(new PixelShapeContainer(startPointer, i-startPointer+1, pixelArray, arrWidth, arrHeight, "Character " + charactersCount, sharedSB, colorsReplacementMap));
-				if (!predicateResult) {
-					throw new RuntimeException("While processing detected trimmed character " + charactersCount + " at " + startPointer + " to " + (i-startPointer+1));
-				}
-			}
-		}
-		if (sharedSB.length() > 0) {
-			log.info("Detected shared string in brackets: [" + sharedSB + "]");
-		}
-		return sharedSB.toString();
 	}
 
 	private static String detectCharAndRun(int[] scannedVertically, TextPixelFlattenedArea tpfArea, Map<Integer, Integer> colorsReplacementMap, DetectedTrimmedShapePredicate predicate) {

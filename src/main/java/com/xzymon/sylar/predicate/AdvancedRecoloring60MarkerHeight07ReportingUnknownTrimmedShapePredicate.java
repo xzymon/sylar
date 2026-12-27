@@ -4,8 +4,10 @@ import com.xzymon.sylar.helper.ColorReplacementHelper;
 
 /**
  * Tak, nazwa tej klasy to jest potworek, ale trudno było znaleźć dobrą nazwę.
- * To nadbudówka nad klasą MarkerReportingUnknownTrimmedShapePredicate.
- * MarkerReportingUnknownTrimmedShapePredicate służy do rozpoznawania specjalnych kształtów - takich które nie są alfanumeryczne.
+ * To nadbudówka nad klasą MarkerHeight07ReportingUnknownTrimmedShapePredicate.
+ * MarkerHeight07ReportingUnknownTrimmedShapePredicate służy do rozpoznawania specjalnych kształtów - takich które:
+ * 1) nie są alfanumeryczne,
+ * 2) mają wysokość równą 7 pikselom.
  * Natomiast ta klasa to jej rozszerzona wersja - która ma dodatkowo wprowadzone progowanie kolorów w celu ujednoznacznienia znaków.
  *
  * Podmianę kolorów realizuje metoda performAdvancedRecoloring.
@@ -13,7 +15,7 @@ import com.xzymon.sylar.helper.ColorReplacementHelper;
  * Jeśli tak, to zwraca oryginalny kolor piksela, w przeciwnym wypadku zwraca ustaloną wartość podmiany.
  * Ustalona wartość podmiany to czarny kolor (BELOW_MARGIN_REPLACEMENT).
  */
-public class AdvancedRecoloring60MarkerReportingUnknownTrimmedShapePredicate extends MarkerReportingUnknownTrimmedShapePredicate {
+public class AdvancedRecoloring60MarkerHeight07ReportingUnknownTrimmedShapePredicate extends MarkerHeight07ReportingUnknownTrimmedShapePredicate {
 	public static final int CHANNEL_RED_MARGIN = 0x60;
 	public static final int CHANNEL_GREEN_MARGIN = 0x60;
 	public static final int CHANNEL_BLUE_MARGIN = 0x60;
