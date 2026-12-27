@@ -5,6 +5,7 @@ import com.xzymon.sylar.constants.framecoords.*;
 import com.xzymon.sylar.constants.marker.MarkerHeight30Character;
 import com.xzymon.sylar.constants.marker.MarkerHeight42Character;
 import com.xzymon.sylar.constants.marker.MarkerHeight43Character;
+import com.xzymon.sylar.constants.marker.MarkerHeight48Character;
 import com.xzymon.sylar.exception.IntervalExtractException;
 import com.xzymon.sylar.helper.*;
 import com.xzymon.sylar.model.CmcRawDataContainer;
@@ -115,10 +116,13 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 				}
 
 				if (rawDataContainer.isToolboxFlag()) {
-					//jeżeli toolboxFlag jest ustawiony, to mamy do czynienia z napisem w 2 rzędach - więc próbujemy zmapować znaki z 2 rzędów
-					extractIntervalLine1AreaInDataContainer(rawDataContainer, image);
-
-					extractIntervalLine2AreaInDataContainer(rawDataContainer, image);
+					if (rawDataContainer.isUiBeforeVersion05()) {
+						//jeżeli toolboxFlag jest ustawiony, to mamy do czynienia z napisem w 2 rzędach - więc próbujemy zmapować znaki z 2 rzędów
+						extractIntervalLine1AreaInDataContainer(rawDataContainer, image);
+						extractIntervalLine2AreaInDataContainer(rawDataContainer, image);
+					} else {
+						extractSingleIntervalLineAreaInDataContainer(rawDataContainer, image);
+					}
 				} else {
 					// jeżeli nie jest ustawiony toolboxFlag - to znaczy że widok zawiera napis "Opcje" i interwał jest zapisany w jednym wierszu
 					// - zatem należy zmapować kod interwału dla znanego charakterystycznego położenia tego kodu
@@ -328,6 +332,14 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 	}
 
 	private static void determineIfIsNarrowToolboxMarker(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
+		if (rawDataContainer.isUiBeforeVersion05()) {
+			determineIfIsNarrowToolboxMarkerBeforeVersion05(rawDataContainer, image);
+		} else {
+			determineIfIsNarrowToolboxMarkerSinceVersion05(rawDataContainer, image);
+		}
+	}
+
+	private static void determineIfIsNarrowToolboxMarkerBeforeVersion05(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
 		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.NARROW_TOOLBOX_MARKER);
 		rawDataContainer.setToolboxMarkerFC(frameCoords);
 		TextPixelFlattenedArea toolboxMarkerArea = rawDataContainer.getToolboxMarkerArea();
@@ -338,8 +350,26 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(toolboxMarkerArea);
 		try {
 			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight30ReportingUnknownTrimmedShapePredicate());
-			TEXT_DETECT.info("determineIfIsNarrowToolboxMarker: detectedText: [{}]", detectedText);
+			TEXT_DETECT.info("determineIfIsNarrowToolboxMarkerBeforeVersion05: detectedText: [{}]", detectedText);
 			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerHeight30Character.TOOLBOX));
+		} catch (RuntimeException e) {
+			rawDataContainer.setToolboxFlag(false);
+		}
+	}
+
+	private static void determineIfIsNarrowToolboxMarkerSinceVersion05(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
+		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.NARROW_TOOLBOX_MARKER);
+		rawDataContainer.setToolboxMarkerFC(frameCoords);
+		TextPixelFlattenedArea toolboxMarkerArea = rawDataContainer.getToolboxMarkerArea();
+		int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getToolboxMarkerFC(), image);
+		toolboxMarkerArea.setPixelArea(BufferedImageHelper.recolorAllWithMap(ColorReplacementHelper.BARELY_BLACK_DEVIATIONS, pixelArea));
+		toolboxMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
+		toolboxMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(toolboxMarkerArea);
+		try {
+			String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, toolboxMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight48ReportingUnknownTrimmedShapePredicate());
+			TEXT_DETECT.info("determineIfIsNarrowToolboxMarkerSinceVersion05: detectedText: [{}]", detectedText);
+			rawDataContainer.setToolboxFlag(detectedText.equals(MarkerHeight48Character.TOOLBOX));
 		} catch (RuntimeException e) {
 			rawDataContainer.setToolboxFlag(false);
 		}
@@ -417,6 +447,22 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		intervalLine2Area.setExtractedText(trimmedText);
 	}
 
+	private static void extractSingleIntervalLineAreaInDataContainer(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
+		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.SINGLE_INTERVAL_LINE);
+		rawDataContainer.setSingleIntervalLineFC(frameCoords);
+		TextPixelFlattenedArea singleIntervalLineArea = rawDataContainer.getSingleIntervalLineArea();
+		int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getSingleIntervalLineFC(), image);
+		singleIntervalLineArea.setPixelArea(BufferedImageHelper.recolorAllWithMap(ColorReplacementHelper.BARELY_BLACK_DEVIATIONS, pixelArea));
+		singleIntervalLineArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
+		singleIntervalLineArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
+		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(singleIntervalLineArea);
+		String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, singleIntervalLineArea, ColorReplacementHelper.NO_REPLACEMENTS, new FontSize16ReportingUnknownTrimmedShapePredicate());
+		TEXT_DETECT.info("extractSingleIntervalLineAreaInDataContainer: detectedText: [{}]", detectedText);
+		String trimmedText = detectedText.trim();
+		TEXT_DETECT.info("extractSingleIntervalLineAreaInDataContainer: trimmedText: [{}]", trimmedText);
+		singleIntervalLineArea.setExtractedText(trimmedText);
+	}
+
 	private static void extractIntervalOptionsAreaInDataContainer(CmcRawDataContainer rawDataContainer, BufferedImage image) throws IOException {
 		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.INTERVAL_OPTIONS);
 		rawDataContainer.setIntervalOptionsFC(frameCoords);
@@ -435,21 +481,34 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 	private static void extractInterval(CmcRawDataContainer rawDataContainer) {
 		String intervalText = null;
 		if (rawDataContainer.isToolboxFlag()) {
-			String rawIntevalLine1 = rawDataContainer.getIntervalLine1Area().getExtractedText();
-			log.info("extractInterval: rawIntevalLine1: {}", rawIntevalLine1);
-			String rawIntevalLine2 = rawDataContainer.getIntervalLine2Area().getExtractedText();
-			log.info("extractInterval: rawIntevalLine2: {}", rawIntevalLine2);
+			if (rawDataContainer.isUiBeforeVersion05()) {
+				String rawIntevalLine1 = rawDataContainer.getIntervalLine1Area().getExtractedText();
+				log.info("extractInterval: rawIntevalLine1: {}", rawIntevalLine1);
+				String rawIntevalLine2 = rawDataContainer.getIntervalLine2Area().getExtractedText();
+				log.info("extractInterval: rawIntevalLine2: {}", rawIntevalLine2);
 
-			if (rawIntevalLine1 != null && rawIntevalLine2 != null) {
-				String mappedIntervalLine1 = IntervalHelper.LENGTHS_MAP.get(rawIntevalLine1);
-				if (mappedIntervalLine1 == null) {
-					throw new IntervalExtractException("Unknown interval line 1 text: " + rawIntevalLine1);
+				if (rawIntevalLine1 != null && rawIntevalLine2 != null) {
+					String mappedIntervalLine1 = IntervalHelper.LENGTHS_MAP.get(rawIntevalLine1);
+					if (mappedIntervalLine1 == null) {
+						throw new IntervalExtractException("Unknown interval line 1 text: " + rawIntevalLine1);
+					}
+					String mappedIntervalLine2 = IntervalHelper.UNITS_MAP.get(rawIntevalLine2);
+					if (mappedIntervalLine2 == null) {
+						throw new IntervalExtractException("Unknown interval line 2 text: " + rawIntevalLine2);
+					}
+					intervalText = mappedIntervalLine1 + mappedIntervalLine2;
 				}
-				String mappedIntervalLine2 = IntervalHelper.UNITS_MAP.get(rawIntevalLine2);
-				if (mappedIntervalLine2 == null) {
-					throw new IntervalExtractException("Unknown interval line 2 text: " + rawIntevalLine2);
+			} else {
+				String rawSingleIntevalLine = rawDataContainer.getSingleIntervalLineArea().getExtractedText();
+				log.info("extractInterval: rawSingleIntevalLine: {}", rawSingleIntevalLine);
+				if (rawSingleIntevalLine != null) {
+					String mappedSingleIntervalLine = IntervalHelper.UNITS_MAP.get(rawSingleIntevalLine);
+					if (mappedSingleIntervalLine == null) {
+						throw new IntervalExtractException("Unknown single interval line text: " + rawSingleIntevalLine);
+					}
+					// w tym wariancie nie wiadomo (tzn. jest niejednoznaczne) jaka jest rozpiętość świecy - stąd X
+					intervalText = "X" + mappedSingleIntervalLine;
 				}
-				intervalText = mappedIntervalLine1 + mappedIntervalLine2;
 			}
 		} else {
 			String rawIntervalOptions = rawDataContainer.getIntervalOptionsArea().getExtractedText();

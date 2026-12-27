@@ -40,7 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ./gradlew bootRun
 ```
 
-Java 21, Spring Boot 3.4.0, Gradle 8.x. Packaged as WAR.
+Java 25, Spring Boot 4.2.1, Gradle 9.x. Packaged as WAR.
 
 ## Architecture Overview
 

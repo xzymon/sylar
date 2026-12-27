@@ -13,6 +13,7 @@ public class FrameCoordsNames {
 
 	public static final String INTERVAL_LINE_1 = "intervalLine1";
 	public static final String INTERVAL_LINE_2 = "intervalLine2";
+	public static final String SINGLE_INTERVAL_LINE = "singleIntervalLine";
 	public static final String INTERVAL_OPTIONS = "intervalOptions";
 
 	public static final String DEFAULT_NARROW_TOOLBOX_VALUES_FRAME = "defaultNarrowToolboxValuesFrame";

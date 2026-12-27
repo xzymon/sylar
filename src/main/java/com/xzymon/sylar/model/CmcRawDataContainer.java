@@ -58,8 +58,10 @@ public class CmcRawDataContainer {
     private TextPixelFlattenedArea valorNameArea;        //nazwa waloru - obszar obrazu do ekstrakcji tekstu
     private FrameCoords intervalLine1FC;                 //interval - 1 linia - cyferki
     private TextPixelFlattenedArea intervalLine1Area;
-    private FrameCoords intervalLine2FC;                 //interval - 2 linia - sek / m
+    private FrameCoords intervalLine2FC;                 //interval - 2 linia - sek. / m.
     private TextPixelFlattenedArea intervalLine2Area;
+    private FrameCoords singleIntervalLineFC;            //single interval - sek. / m.
+    private TextPixelFlattenedArea singleIntervalLineArea;
 
     private FrameCoords intervalOptionsFC;               //interval - gdy wyświetlony jest tekst "Opcje"
     private TextPixelFlattenedArea intervalOptionsArea;
@@ -116,6 +118,8 @@ public class CmcRawDataContainer {
         this.intervalLine1Area = new TextPixelFlattenedArea();
         this.intervalLine2FC = new FrameCoords();
         this.intervalLine2Area = new TextPixelFlattenedArea();
+        this.singleIntervalLineFC = new FrameCoords();
+        this.singleIntervalLineArea = new TextPixelFlattenedArea();
         this.intervalOptionsFC = new FrameCoords();
         this.intervalOptionsArea = new TextPixelFlattenedArea();
         this.horizontalGauges = new HashMap<>();
@@ -145,6 +149,10 @@ public class CmcRawDataContainer {
 
     public boolean isUiVersion04() {
         return UIVersion.V04 == this.uiVersion;
+    }
+
+    public boolean isUiBeforeVersion05() {
+        return UIVersion.V01 == this.uiVersion || UIVersion.V02 == this.uiVersion || UIVersion.V03 == this.uiVersion || UIVersion.V04 == this.uiVersion;
     }
 
     public boolean isUiVersion05() {

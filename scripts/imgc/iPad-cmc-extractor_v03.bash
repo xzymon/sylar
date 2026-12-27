@@ -123,9 +123,9 @@ crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1934 119 1
 #           $1                   $2                                 $3   $4  $5   $6  $7
 crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1020
 
-# ANALYSIS_DRAWING_MARKER      C_X=198    C_Y=1787    C_W=54    C_H=42
+# ANALYSIS_DRAWING_MARKER      C_X=198    C_Y=1811    C_W=54    C_H=42
 #           $1                   $2                                     $3   $4  $5   $6  $7
-crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1787 251 1828 198 1021
+crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1811 251 1852 198 1021
 
 # INTERVAL_LINE_1      C_X=66    C_Y=1965    C_W=36    C_H=23
 #           $1                   $2                             $3   $4  $5   $6 $7

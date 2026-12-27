@@ -1,13 +1,16 @@
 package com.xzymon.sylar.constants;
 
 public enum Interval {
+	AMBIVALENT_SECONDS("Xs", "Xs", 30), //z założenia to raczej 30s
 	ONE_SECOND("1s", "01s", 1),
 	FIVE_SECONDS("5s", "05s", 5),
 	TEN_SECONDS("10s", "10s", 10),
 	FIFTEEN_SECONDS("15s", "15s", 15),
 	THIRTY_SECONDS("30s", "30s", 30),
+	AMBIVALENT_MINUTES("Xm", "Xm", 60), //z założenia to raczej 1m
 	ONE_MINUTE("1m", "01m", 60),
 	TWO_MINUTES("2m", "02m", 120),
+	THREE_MINUTES("3m", "03m", 180),
 	FIVE_MINUTES("5m", "05m", 300),
 	TEN_MINUTES("10m", "10m", 600),
 	FIFTEEN_MINUTES("15m", "15m", 900),
