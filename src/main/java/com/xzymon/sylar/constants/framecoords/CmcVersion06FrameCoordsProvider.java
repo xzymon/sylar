@@ -13,13 +13,12 @@ public class CmcVersion06FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords CHART_MARKER = new FrameCoords(126, 92, 169, 35);
 	public static final FrameCoords APP_NOT_CHART_MARKER = new FrameCoords(86, 625, 129, 570);
 
-	public static final FrameCoords VALOR_NAME = new FrameCoords(230, 182, 262, 30);
-	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1910, 119, 1940, 89);
-	public static final FrameCoords WIDE_TOOLBOX_MARKER = new FrameCoords(1910, 163, 1940, 133);
+	public static final FrameCoords VALOR_NAME = new FrameCoords(230, 329, 262, 30);
+	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1861, 172, 1909, 132);
+	public static final FrameCoords WIDE_TOOLBOX_MARKER = new FrameCoords(1910, 163, 1940, 133);//do aktualizacji??
 	public static final FrameCoords ANALYSIS_DRAWING_MARKER = new FrameCoords(1787, 251, 1828, 198);
 
-	public static final FrameCoords INTERVAL_LINE_1 = new FrameCoords(1941, 101, 1963, 66);
-	public static final FrameCoords INTERVAL_LINE_2 = new FrameCoords(1974, 113, 1991, 66);
+	public static final FrameCoords SINGLE_INTERVAL_LINE = new FrameCoords(1935, 173, 1952, 126);
 	public static final FrameCoords INTERVAL_OPTIONS = new FrameCoords(1906, 81, 1926, 22);
 
 	public static final FrameCoords DEFAULT_NARROW_TOOLBOX_VALUES_FRAME = new FrameCoords(414, 1738, 1889, 10);
@@ -39,8 +38,7 @@ public class CmcVersion06FrameCoordsProvider implements FrameCoordsProvider {
 		FRAME_COORDS_MAP.put(FrameCoordsNames.NARROW_TOOLBOX_MARKER, NARROW_TOOLBOX_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.WIDE_TOOLBOX_MARKER, WIDE_TOOLBOX_MARKER);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.ANALYSIS_DRAWING_MARKER, ANALYSIS_DRAWING_MARKER);
-		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_LINE_1, INTERVAL_LINE_1);
-		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_LINE_2, INTERVAL_LINE_2);
+		FRAME_COORDS_MAP.put(FrameCoordsNames.SINGLE_INTERVAL_LINE, SINGLE_INTERVAL_LINE);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.INTERVAL_OPTIONS, INTERVAL_OPTIONS);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.DEFAULT_NARROW_TOOLBOX_VALUES_FRAME, DEFAULT_NARROW_TOOLBOX_VALUES_FRAME);
 		FRAME_COORDS_MAP.put(FrameCoordsNames.DEFAULT_WIDE_TOOLBOX_VALUES_FRAME, DEFAULT_WIDE_TOOLBOX_VALUES_FRAME);

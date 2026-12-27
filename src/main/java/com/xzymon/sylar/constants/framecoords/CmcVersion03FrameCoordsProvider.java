@@ -16,7 +16,7 @@ public class CmcVersion03FrameCoordsProvider implements FrameCoordsProvider {
 	public static final FrameCoords VALOR_NAME = new FrameCoords(165, 182, 201, 30);
 	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1934, 119, 1964, 89);
 	public static final FrameCoords WIDE_TOOLBOX_MARKER = new FrameCoords(1910, 163, 1940, 133);
-	public static final FrameCoords ANALYSIS_DRAWING_MARKER = new FrameCoords(1787, 251, 1828, 198);
+	public static final FrameCoords ANALYSIS_DRAWING_MARKER = new FrameCoords(1811, 251, 1852, 198);
 
 	public static final FrameCoords INTERVAL_LINE_1 = new FrameCoords(1965, 101, 1987, 66);
 	public static final FrameCoords INTERVAL_LINE_2 = new FrameCoords(1998, 113, 2015, 66);

@@ -111,13 +111,13 @@ crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 126 92 169 35 1002
 #           $1                   $2                              $3 $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
 
-# VALOR_NAME      C_X=30    C_Y=230    C_W=153    C_H=33
+# VALOR_NAME      C_X=30    C_Y=230    C_W=300    C_H=33
 #           $1                   $2                         $3  $4  $5  $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 230 182 262 30 1010
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 230 329 262 30 1010
 
-# NARROW_TOOLBOX_MARKER      C_X=89    C_Y=1910    C_W=31    C_H=31
+# NARROW_TOOLBOX_MARKER      C_X=132    C_Y=1862    C_W=40    C_H=48
 #           $1                   $2                                   $3   $4  $5   $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1940 89 1011
+crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1862 172 1909 132 1011
 
 # WIDE_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
 #           $1                   $2                                 $3   $4  $5   $6  $7
@@ -127,13 +127,9 @@ crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 194
 #           $1                   $2                                     $3   $4  $5   $6  $7
 crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1787 251 1828 198 1021
 
-# INTERVAL_LINE_1      C_X=    C_Y=    C_W=    C_H=
+# SINGLE_INTERVAL_LINE      C_X=126    C_Y=1935    C_W=48    C_H=18
 #           $1                   $2                             $3   $4  $5   $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "30_intervalLine1.${EXTENSION}" 1941 101 1963 66 1030
-
-# INTERVAL_LINE_2      C_X=    C_Y=    C_W=    C_H=
-#           $1                   $2                             $3   $4  $5   $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "31_intervalLine2.${EXTENSION}" 1974 113 1991 66 1031
+crop_image "${OUTPUT_DIR_PATH}" "32_singleIntervalLine.${EXTENSION}" 1935 173 1952 126 1032
 
 # INTERVAL_OPTIONS      C_X=22    C_Y=1906    C_W=60    C_H=21
 #           $1                   $2                               $3   $4 $5   $6 $7

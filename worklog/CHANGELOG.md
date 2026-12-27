@@ -31,3 +31,12 @@ Upgrade technologiczny
 Podnieść wersję Spring Boot do najaktualniejszej - na dzień 20261225 .
 Podnieść wersje wszystkich powiązanych bibliotek do najaktualniejszej.
 Podnieść wersję Javy z 21 do 25 (LTS).
+
+## SYLAR-261227_1
+
+### Intencja
+Uzupełnienie kodu tak by móc przetworzyć wszystkie pliki oczekujące na przetworzenie
+
+### Opis
+Przetworzono - i dzięki przetworzeniu ustalono, że od 67 jest potrzeba wprowadzenia v07.
+Tzn. v06 obowiązuje do końca 66.

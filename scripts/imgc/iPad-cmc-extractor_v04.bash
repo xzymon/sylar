@@ -111,9 +111,9 @@ crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 77 164 120 35 1002
 #           $1                   $2                              $3 $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
 
-# VALOR_NAME      C_X=30    C_Y=166    C_W=153    C_H=33
+# VALOR_NAME      C_X=30    C_Y=167    C_W=153    C_H=33
 #           $1                   $2                         $3  $4  $5  $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 166 182 198 30 1010
+crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 167 182 199 30 1010
 
 # NARROW_TOOLBOX_MARKER      C_X=89    C_Y=1910    C_W=31    C_H=31
 #           $1                   $2                                   $3   $4  $5   $6 $7
@@ -123,9 +123,9 @@ crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1910 119 1
 #           $1                   $2                                 $3   $4  $5   $6  $7
 crop_image "${OUTPUT_DIR_PATH}" "20_wideToolboxMarker.${EXTENSION}" 1910 163 1940 133 1020
 
-# ANALYSIS_DRAWING_MARKER      C_X=198    C_Y=1787    C_W=54    C_H=42
+# ANALYSIS_DRAWING_MARKER      C_X=198    C_Y=1811    C_W=54    C_H=42
 #           $1                   $2                                     $3   $4  $5   $6  $7
-crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1787 251 1828 198 1021
+crop_image "${OUTPUT_DIR_PATH}" "21_analysisDrawingMarker.${EXTENSION}" 1811 251 1852 198 1021
 
 # INTERVAL_LINE_1      C_X=    C_Y=    C_W=    C_H=
 #           $1                   $2                             $3   $4  $5   $6 $7
