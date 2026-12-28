@@ -107,9 +107,9 @@ crop_image "${OUTPUT_DIR_PATH}" "01_snapshotDateTime.${EXTENSION}" 9 300 37 33 1
 #           $1                   $2                           $3  $4 $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "02_chartMarker.${EXTENSION}" 126 92 169 35 1002
 
-# APP_NOT_CHART_MARKER      C_X=570    C_Y=86    C_W=56    C_H=44   : if app_not_chart : symbol aplikacji (okienko z menu po lewej - jak w v04)
+# APP_NOT_CHART_MARKER      C_X=548    C_Y=86    C_W=56    C_H=44   : if app_not_chart : symbol aplikacji (okienko z menu po lewej - jak w v04)
 #           $1                   $2                              $3 $4 $5  $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 570 1003
+crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 603 129 548 1003
 
 # VALOR_NAME      C_X=30    C_Y=230    C_W=300    C_H=33
 #           $1                   $2                         $3  $4  $5  $6 $7
