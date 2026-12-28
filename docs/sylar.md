@@ -27,7 +27,7 @@ Generalne potrzeby są takie:
 
 Dodatkowa trudność jest taka, że graficzny interface w CMC nieco się zmienia w czasie - w związku z tym rozpoznawane są 
 jego różne wersje - które potencjalnie mogą się różnić w kolejności ekstrakcji danych. Na chwilę obecną zidentyfikowano 
-5 wersji.
+7 wersji.
 
 Gdyby chcieć rozbić proces na minimalne sensowne etapy - chyba należałoby podzielić go na następujące etapy:
 1. PREPROCESSING - realizujący fazy 1-3. Ten etap produkuje nowe pliki PNG - ale to tylko pliki ze zmienioną nazwą.
@@ -40,42 +40,55 @@ Do zrobienia:
 - ExtractChartAsFragmentCsvCmcProcessFilesConsumer
 - MergeCsvsFilesForDayCmcProcessFilesConsumer
 
-### Wersjonowanie dla CMC 30s
+### Wersjonowanie dla CMC
 Wiadomo już, że to trzeba wersjonować - bo layout w aplikacji (i zresztą chyba tak w ogóle to systemowy też) się zmienia.
-Muszę ustalić punkty odcięcia - kiedy doszło do zmiany. Co najmniej 4 wersje do teraz 2026-06-02.
+Konieczne jest ustalanie punktów odcięcia - kiedy doszło do zmiany (post factum).
 
-#### v01: 2025-03-12 raw/01/IMG_0515.PNG | 2025-05-30 raw/004/IMG_2209.PNG
+Pliki trafiają do aplikacji pod nazwą `TTT_NNNN.PNG`, gdzie `TTT` to numer transferu, a `NNNN` numer zdjęcia z iPada.
+Nazwy nadaje `scripts/img_rename.bash`: `IMG_9189.PNG` z katalogu `raw/34` staje się `034_9189.PNG`. Na podstawie obu numerów aplikacja ustala wersję UI.
+Numer zdjęcia przewija się po 9999, więc sam nie jest unikalny ani nie wyznacza kolejności. Np. transfer 67 zaczyna się od `067_9852.PNG`, a kończy na `067_0464.PNG`.
+
+#### v01: 2025-03-07 001_0496.PNG | 2025-05-30 004_2209.PNG
 Cechy wersji:
 - kolorystyka - szara,
 - systemowa data/godzina - wąskie,
 - trzy kropki w układzie poziomym - pośrodku belki na wysokości systemowej daty/godziny,
 - napis: "G...we" pod datą/godziną <--- to jest chyba  najbardziej własna cecha tej wersji.
 
-#### v02: 2025-05-30 raw/04/IMG_2210.PNG | 2025-10-17 raw/20/IMG_5229.PNG
+#### v02: 2025-05-30 004_2210.PNG | 2025-10-17 020_5230.PNG
 Cechy wersji:
 - kolorystyka - czarna,
 - systemowa data/godzina - wąskie,
 - napis: "G...we" pod datą/godziną - jak w v01.
 - można wstępnie zaryzykować, że to będzie to samo co v01 - tylko kolorystyka jest inna.
 
-#### v03: 2025-10-19 raw/21/IMG_5233.PNG | 2025-01-20 raw/26/IMG_6917.PNG
+#### v03: 2025-10-19 021_5231.PNG | 2025-12-07 024_6203.PNG
   Cechy wersji:
 - kolorystyka - czarna,
 - systemowa data/godzina - wąskie,
 - napis: "Gotowe" pod datą/godziną
 
-#### v04: 2026-02-21 raw/26/IMG_6918.PNG | 2026-04-17 raw/34/IMG_9188.PNG
+#### v04: 2025-12-15 025_6351.PNG | 2026-01-20 026_6917.PNG
   Cechy wersji:
-- kolorystyka - czarna,
-- systemowa data/godzina - odsunięte i większe,
-- pod systemową datą/godziną nie ma napisu tylko jest wielki krzyżyk w obramowaniu oraz nad wykresem po prawej lista i zegarek również w obramowaniu - i mają szerszą belkę niż do v03.
+- napis: "Gotowe" pod datą/godziną - jak w v03,
+- pozostałe różnice względem v03 - do uzupełnienia.
 
-#### v05: 2026-04-17 raw/34/IMG_9189.PNG | 2026-05-29 raw/39/IMG_2134.PNG ---> conajmniej do tego miejsca obowiązuje ta wersja
+#### v05: 2026-01-21 026_6918.PNG | 2026-04-17 034_9188.PNG
   Cechy wersji:
 - kolorystyka - czarna,
 - systemowa data/godzina - odsunięte i większe,
-- pod systemową datą/godziną nie ma napisu tylko jest wielki krzyżyk w obramowaniu oraz nad wykresem po prawej lista i zegarek również w obramowaniu - i mają szerszą belkę niż do v03,
-- nad panelem na prawo od wykresu jest info o saldzie konta - i ten panel zaczyna się nieco niżej niż do v04.
+- pod systemową datą/godziną nie ma napisu tylko jest wielki krzyżyk w obramowaniu oraz nad wykresem po prawej lista i zegarek również w obramowaniu - i mają szerszą belkę niż do v04.
+
+#### v06: 2026-04-17 034_9189.PNG | 2026-12-04 066_9851.PNG
+  Cechy wersji:
+- kolorystyka - czarna,
+- systemowa data/godzina - odsunięte i większe,
+- pod systemową datą/godziną nie ma napisu tylko jest wielki krzyżyk w obramowaniu oraz nad wykresem po prawej lista i zegarek również w obramowaniu - i mają szerszą belkę niż do v04,
+- nad panelem na prawo od wykresu jest info o saldzie konta - i ten panel zaczyna się nieco niżej niż do v05.
+
+#### v07: 2026-12-07 067_9852.PNG | nadal obowiązuje
+  Cechy wersji:
+- do uzupełnienia - na razie w kodzie v07 jest skonfigurowana identycznie jak v06.
 
 Opracowano metodę pobrania daty i godziny zrzutu - i nie jest to wydobywane z pikseli obrazka, tylko z metadanych pliku PNG. 
 Dzięki temu zawsze dokładnie znany jest rok oraz czas co do sekundy zrobienia zrzutu - czego nie da się wywnioskować zbierając tekst z pikseli obrazka.

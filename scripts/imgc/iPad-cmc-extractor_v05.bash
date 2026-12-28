@@ -115,9 +115,9 @@ crop_image "${OUTPUT_DIR_PATH}" "03_appNotChartMarker.${EXTENSION}" 86 625 129 5
 #           $1                   $2                         $3  $4  $5  $6 $7
 crop_image "${OUTPUT_DIR_PATH}" "10_valorName.${EXTENSION}" 230 329 262 30 1010
 
-# NARROW_TOOLBOX_MARKER      C_X=132    C_Y=1862    C_W=40    C_H=48
+# NARROW_TOOLBOX_MARKER      C_X=132    C_Y=1861    C_W=41    C_H=49
 #           $1                   $2                                   $3   $4  $5   $6 $7
-crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1862 172 1909 132 1011
+crop_image "${OUTPUT_DIR_PATH}" "11_narrowToolboxMarker.${EXTENSION}" 1861 172 1909 132 1011
 
 # WIDE_TOOLBOX_MARKER      C_X=    C_Y=    C_W=    C_H=
 #           $1                   $2                                 $3   $4  $5   $6  $7

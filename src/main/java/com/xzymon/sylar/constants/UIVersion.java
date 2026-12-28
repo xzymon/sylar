@@ -12,7 +12,8 @@ public enum UIVersion {
 	V03("03", AcceptableColors.FULL_BLACK, 0, new FontSize27ReportingUnknownTrimmedShapePredicate()),
 	V04("04", AcceptableColors.FULL_BLACK, 0, new FontSize24ReportingUnknownTrimmedShapePredicate()),
 	V05("05", AcceptableColors.CHART_MARKER_START_PIXEL_UI_VERSION_05_06, 0, new FontSize24ReportingUnknownTrimmedShapePredicate()),
-	V06("06", AcceptableColors.CHART_MARKER_START_PIXEL_UI_VERSION_05_06, 0, new FontSize24ReportingUnknownTrimmedShapePredicate());
+	V06("06", AcceptableColors.CHART_MARKER_START_PIXEL_UI_VERSION_05_06, 0, new FontSize24ReportingUnknownTrimmedShapePredicate()),
+	V07("07", AcceptableColors.CHART_MARKER_START_PIXEL_UI_VERSION_05_06, 0, new FontSize24ReportingUnknownTrimmedShapePredicate());
 
 	public final String versionNumber;
 	public final int chartMarkerStartPixelAcceptableCentralColor;
