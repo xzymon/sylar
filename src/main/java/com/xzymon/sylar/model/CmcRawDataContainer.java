@@ -152,7 +152,8 @@ public class CmcRawDataContainer {
     }
 
     public boolean isUiBeforeVersion05() {
-        return UIVersion.V01 == this.uiVersion || UIVersion.V02 == this.uiVersion || UIVersion.V03 == this.uiVersion || UIVersion.V04 == this.uiVersion;
+        return UIVersion.V01 == this.uiVersion || UIVersion.V02 == this.uiVersion
+                || UIVersion.V03 == this.uiVersion || UIVersion.V04 == this.uiVersion;
     }
 
     public boolean isUiVersion05() {
@@ -161,6 +162,12 @@ public class CmcRawDataContainer {
 
     public boolean isUiVersion06() {
         return UIVersion.V06 == this.uiVersion;
+    }
+
+    public boolean isUiBeforeVersion07() {
+        return UIVersion.V01 == this.uiVersion || UIVersion.V02 == this.uiVersion
+                || UIVersion.V03 == this.uiVersion || UIVersion.V04 == this.uiVersion
+                || UIVersion.V05 == this.uiVersion || UIVersion.V06 == this.uiVersion;
     }
 
     public boolean isUiVersion07() {

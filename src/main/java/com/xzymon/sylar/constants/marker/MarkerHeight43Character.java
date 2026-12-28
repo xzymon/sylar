@@ -19,12 +19,14 @@ public class MarkerHeight43Character {
 
     public static final Map<int[], String> WIDTH_35_MAP = new HashMap<>();
     public static final Map<int[], String> WIDTH_51_MAP = new HashMap<>();
+    public static final Map<int[], String> WIDTH_53_MAP = new HashMap<>();
 
     public static final Map<Integer, Map<int[], String>> WIDTHS_MAP = new HashMap<>();
 
     static {
         WIDTHS_MAP.put(35, WIDTH_35_MAP);
         WIDTHS_MAP.put(51, WIDTH_51_MAP);
+        WIDTHS_MAP.put(53, WIDTH_53_MAP);
 
         WIDTH_35_MAP.put(CHART_MARKER_H43_W35_A, CHART_X);
         WIDTH_51_MAP.put(APP_NOT_CHART_MARKER_H43_W51_A, APP_NOT_CHART);

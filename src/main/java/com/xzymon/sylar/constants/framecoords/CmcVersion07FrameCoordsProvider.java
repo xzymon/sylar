@@ -11,7 +11,7 @@ public class CmcVersion07FrameCoordsProvider implements FrameCoordsProvider {
 
 	public static final FrameCoords SNAPSHOT_DATETIME = new FrameCoords(9, 300, 37, 33);
 	public static final FrameCoords CHART_MARKER = new FrameCoords(126, 92, 169, 35);
-	public static final FrameCoords APP_NOT_CHART_MARKER = new FrameCoords(86, 625, 129, 570);
+	public static final FrameCoords APP_NOT_CHART_MARKER = new FrameCoords(86, 603, 129, 548);
 
 	public static final FrameCoords VALOR_NAME = new FrameCoords(230, 329, 262, 30);
 	public static final FrameCoords NARROW_TOOLBOX_MARKER = new FrameCoords(1861, 172, 1909, 132);
