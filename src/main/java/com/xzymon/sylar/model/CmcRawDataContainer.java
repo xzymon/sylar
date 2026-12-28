@@ -177,4 +177,8 @@ public class CmcRawDataContainer {
     public boolean isUiVersion08() {
         return UIVersion.V08 == this.uiVersion;
     }
+
+    public boolean isUiVersion09() {
+        return UIVersion.V09 == this.uiVersion;
+    }
 }

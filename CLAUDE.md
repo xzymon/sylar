@@ -73,7 +73,7 @@ There is no external OCR library. The codebase uses handcrafted pixel-pattern ma
 
 ### UIVersion versioning
 
-The CMC app's layout has changed over time (v01–v08, from 2025-03 onwards; `V00` = version not detected). The `UIVersion` enum tracks these versions; each value carries the chart-marker start-pixel colour/tolerance and the valor-name font predicate (font 27 for v01–v03, font 24 for v04–v08). Region coordinates live in per-version providers `constants/framecoords/CmcVersionXXFrameCoordsProvider` (implementing `FrameCoordsProvider`); adding a version means adding a provider plus a `UIVersion` value. `scripts/imgc/iPad-cmc-extractor_vXX.bash` crops the same regions with ImageMagick and must be kept in sync with the providers. The version characteristics are documented in `docs/sylar.md`.
+The CMC app's layout has changed over time (v01–v09, from 2025-03 onwards; `V00` = version not detected). The `UIVersion` enum tracks these versions; each value carries the chart-marker start-pixel colour/tolerance and the valor-name font predicate (font 27 for v01–v03, font 24 for v04–v09). Region coordinates live in per-version providers `constants/framecoords/CmcVersionXXFrameCoordsProvider` (implementing `FrameCoordsProvider`); adding a version means adding a provider plus a `UIVersion` value. `scripts/imgc/iPad-cmc-extractor_vXX.bash` crops the same regions with ImageMagick and must be kept in sync with the providers. The version characteristics are documented in `docs/sylar.md`.
 
 ### Embedded library
 

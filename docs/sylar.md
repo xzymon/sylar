@@ -27,7 +27,7 @@ Generalne potrzeby są takie:
 
 Dodatkowa trudność jest taka, że graficzny interface w CMC nieco się zmienia w czasie - w związku z tym rozpoznawane są 
 jego różne wersje - które potencjalnie mogą się różnić w kolejności ekstrakcji danych. Na chwilę obecną zidentyfikowano 
-8 wersji.
+9 wersji.
 
 Gdyby chcieć rozbić proces na minimalne sensowne etapy - chyba należałoby podzielić go na następujące etapy:
 1. PREPROCESSING - realizujący fazy 1-3. Ten etap produkuje nowe pliki PNG - ale to tylko pliki ze zmienioną nazwą.
@@ -92,10 +92,15 @@ Cechy wersji:
 - marker aplikacji bez wykresu (appnc) jest przesunięty o 22 piksele w lewo względem v06,
 - pozostałe różnice względem v06 - do uzupełnienia.
 
-#### v08: 2026-12-10 067_0230.PNG | nadal obowiązuje
+#### v08: 2026-12-10 067_0230.PNG | 2026-12-22 069_1097.PNG
   Cechy wersji:
 - marker aplikacji bez wykresu (appnc) jest przesunięty o 62 piksele w lewo względem v07,
 - pozostałe różnice względem v07 - do uzupełnienia.
+
+#### v09: 2026-12-23 069_1098.PNG | nadal obowiązuje
+  Cechy wersji:
+- marker aplikacji bez wykresu (appnc) jest przesunięty o 18 pikseli w lewo względem v08,
+- pozostałe różnice względem v08 - do uzupełnienia.
 
 Opracowano metodę pobrania daty i godziny zrzutu - i nie jest to wydobywane z pikseli obrazka, tylko z metadanych pliku PNG. 
 Dzięki temu zawsze dokładnie znany jest rok oraz czas co do sekundy zrobienia zrzutu - czego nie da się wywnioskować zbierając tekst z pikseli obrazka.

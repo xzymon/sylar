@@ -222,8 +222,13 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 				rawDataContainer.setFrameCoordsProvider(new CmcVersion07FrameCoordsProvider());
 				return;
 			}
-			rawDataContainer.setUiVersion(UIVersion.V08);
-			rawDataContainer.setFrameCoordsProvider(new CmcVersion08FrameCoordsProvider());
+			if (transferOrdinalNumber < 69 || (transferOrdinalNumber == 69 && snapshotOrdinalNumber < 1098)) {
+				rawDataContainer.setUiVersion(UIVersion.V08);
+				rawDataContainer.setFrameCoordsProvider(new CmcVersion08FrameCoordsProvider());
+				return;
+			}
+			rawDataContainer.setUiVersion(UIVersion.V09);
+			rawDataContainer.setFrameCoordsProvider(new CmcVersion09FrameCoordsProvider());
 		}
 	}
 
@@ -295,10 +300,10 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			rawDataContainer.setChart(trimmedText.equals(UI_VERSION_03_04_CHART_TEXT));
 			return;
 		}
-		if (rawDataContainer.isUiVersion05() || rawDataContainer.isUiVersion06() || rawDataContainer.isUiVersion07() || rawDataContainer.isUiVersion08()) {
+		if (rawDataContainer.isUiVersion05() || rawDataContainer.isUiVersion06() || rawDataContainer.isUiVersion07() || rawDataContainer.isUiVersion08() || rawDataContainer.isUiVersion09()) {
 			try {
 				String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, chartMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight43ReportingUnknownTrimmedShapePredicate());
-				TEXT_DETECT.info("determineIfIsChartMarker {V05,V06,V07,V08}: detectedText: [{}] - when searching for symbol X", detectedText);
+				TEXT_DETECT.info("determineIfIsChartMarker {V05,V06,V07,V08,V09}: detectedText: [{}] - when searching for symbol X", detectedText);
 				rawDataContainer.setChart(detectedText.equals(MarkerHeight43Character.CHART_X));
 			} catch (RuntimeException e) {
 				rawDataContainer.setChart(false);
