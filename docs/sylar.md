@@ -94,7 +94,8 @@ Cechy wersji:
 
 #### v08: 2026-12-10 067_0230.PNG | nadal obowiązuje
   Cechy wersji:
-- do uzupełnienia - na razie w kodzie v08 jest skonfigurowana identycznie jak v07.
+- marker aplikacji bez wykresu (appnc) jest przesunięty o 62 piksele w lewo względem v07,
+- pozostałe różnice względem v07 - do uzupełnienia.
 
 Opracowano metodę pobrania daty i godziny zrzutu - i nie jest to wydobywane z pikseli obrazka, tylko z metadanych pliku PNG. 
 Dzięki temu zawsze dokładnie znany jest rok oraz czas co do sekundy zrobienia zrzutu - czego nie da się wywnioskować zbierając tekst z pikseli obrazka.
