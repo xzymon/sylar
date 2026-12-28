@@ -4,6 +4,8 @@
 
 <!-- SYLAR-<yyMMdd>_<nr> - skrótowy opis; nowe wpisy dodawane na górę listy -->
 
+- SYLAR-261228_1 – wprowadzenie UIVersion v07, v08 i v09, uzgodnienie skryptów imgc i dokumentacji z kodem Javy, skrypt reverse_na_rename.bash
+- SYLAR-261227_1 – uzupełnienie kodu do przetworzenia wszystkich oczekujących plików w ramach wersji do v06 włącznie
 - SYLAR-261225_1 – upgrade do Spring Boot 4.2.1, Gradle 9.9.4 i Javy 25, aktualizacja bibliotek
 - SYLAR-261201_1 – zasady pracy z Claude Code w CLAUDE.md, katalog worklog/, dokumentacja w docs/
 
@@ -40,3 +42,15 @@ Uzupełnienie kodu tak by móc przetworzyć wszystkie pliki oczekujące na przet
 ### Opis
 Przetworzono - i dzięki przetworzeniu ustalono, że od 67 jest potrzeba wprowadzenia v07.
 Tzn. v06 obowiązuje do końca 66.
+
+## SYLAR-261228_1
+
+### Intencja
+wprowadzenie UIVersion v07, v08 i v09
+
+### Opis
+Zdiagnozowano, że należy wprowadzić nową wersję - tzn. v06 kończy się wraz z końcem transferOrdinalNumber == 66.
+Zatem należy dodać i skonfigurować nową wersję: v07.
+W trakcie przetwarzania obrazków okazało się, że konieczna jest też wersja v08: obowiązuje od transferOrdinalNumber == 67 i snapshotOrdinalNumber == 230.
+Wersja v07 obejmuje zatem tylko początek transferu 67: zdjęcia 9852-9999 i (po przewinięciu licznika) 0001-0229.
+Wersja v08 kończy się na transferOrdinalNumber == 69 i snapshotOrdinalNumber == 1097 - od 069_1098 obowiązuje v09.

@@ -18,10 +18,10 @@ Both pipelines are driven by `MainScheduler`, which polls the input directories 
 
 ### CMC UI versions
 
-The CMC app layout changed over time, so screenshots are matched against a `UIVersion` (`V01`–`V06`,
+The CMC app layout changed over time, so screenshots are matched against a `UIVersion` (`V01`–`V09`,
 `V00` = not detected). Each version has its own `CmcVersionXXFrameCoordsProvider` with the regions of
 interest, a chart-marker colour and a font predicate for the valor name (font 27 for v01–v03,
-font 24 for v04–v06). Version characteristics are described in `docs/sylar.md`.
+font 24 for v04–v09). Version characteristics are described in `docs/sylar.md`.
 
 ## Running
 

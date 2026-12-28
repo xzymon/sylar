@@ -211,8 +211,24 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 				rawDataContainer.setFrameCoordsProvider(new CmcVersion05FrameCoordsProvider());
 				return;
 			}
-			rawDataContainer.setUiVersion(UIVersion.V06);
-			rawDataContainer.setFrameCoordsProvider(new CmcVersion06FrameCoordsProvider());
+			if (transferOrdinalNumber < 67) {
+				rawDataContainer.setUiVersion(UIVersion.V06);
+				rawDataContainer.setFrameCoordsProvider(new CmcVersion06FrameCoordsProvider());
+				return;
+			}
+			// transfer 67 zaczyna się od zdjęcia 9852, a po 9999 licznik zdjęć przewija się na 0001
+			if (transferOrdinalNumber == 67 && (snapshotOrdinalNumber >= 9852 || snapshotOrdinalNumber < 230)) {
+				rawDataContainer.setUiVersion(UIVersion.V07);
+				rawDataContainer.setFrameCoordsProvider(new CmcVersion07FrameCoordsProvider());
+				return;
+			}
+			if (transferOrdinalNumber < 69 || (transferOrdinalNumber == 69 && snapshotOrdinalNumber < 1098)) {
+				rawDataContainer.setUiVersion(UIVersion.V08);
+				rawDataContainer.setFrameCoordsProvider(new CmcVersion08FrameCoordsProvider());
+				return;
+			}
+			rawDataContainer.setUiVersion(UIVersion.V09);
+			rawDataContainer.setFrameCoordsProvider(new CmcVersion09FrameCoordsProvider());
 		}
 	}
 
@@ -255,7 +271,12 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			return;
 		}
 		TextPixelFlattenedArea chartMarkerArea = rawDataContainer.getChartMarkerArea();
-		chartMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getChartMarkerFC(), image));
+		if (rawDataContainer.isUiBeforeVersion07()) {
+			chartMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getChartMarkerFC(), image));
+		} else {
+			int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getChartMarkerFC(), image);
+			chartMarkerArea.setPixelArea(BufferedImageHelper.recolorAllWithMap(ColorReplacementHelper.CHART_X_GRAY_DEVIATIONS, pixelArea));
+		}
 		chartMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		chartMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(chartMarkerArea);
@@ -279,10 +300,10 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 			rawDataContainer.setChart(trimmedText.equals(UI_VERSION_03_04_CHART_TEXT));
 			return;
 		}
-		if (rawDataContainer.isUiVersion05() || rawDataContainer.isUiVersion06()) {
+		if (rawDataContainer.isUiVersion05() || rawDataContainer.isUiVersion06() || rawDataContainer.isUiVersion07() || rawDataContainer.isUiVersion08() || rawDataContainer.isUiVersion09()) {
 			try {
 				String detectedText = BufferedImageHelper.detectTrimmedCharsAndRun(scannedVertically, chartMarkerArea, ColorReplacementHelper.NO_REPLACEMENTS, new MarkerHeight43ReportingUnknownTrimmedShapePredicate());
-				TEXT_DETECT.info("determineIfIsChartMarker {V05,V06}: detectedText: [{}] - when searching for symbol X", detectedText);
+				TEXT_DETECT.info("determineIfIsChartMarker {V05,V06,V07,V08,V09}: detectedText: [{}] - when searching for symbol X", detectedText);
 				rawDataContainer.setChart(detectedText.equals(MarkerHeight43Character.CHART_X));
 			} catch (RuntimeException e) {
 				rawDataContainer.setChart(false);
@@ -303,7 +324,12 @@ public class RenameBufferedImageCmcProcessingService implements CmcProcessingSer
 		FrameCoords frameCoords = rawDataContainer.getFrameCoordsProvider().getFrameCoords(FrameCoordsNames.APP_NOT_CHART_MARKER);
 		rawDataContainer.setAppNotChartMarkerFC(frameCoords);
 		TextPixelFlattenedArea notChartMarkerArea = rawDataContainer.getAppNotChartMarkerArea();
-		notChartMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getAppNotChartMarkerFC(), image));
+		if (rawDataContainer.isUiBeforeVersion07()) {
+			notChartMarkerArea.setPixelArea(BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getAppNotChartMarkerFC(), image));
+		} else {
+			int[] pixelArea = BufferedImageHelper.extractPixelsFromFrame(rawDataContainer.getAppNotChartMarkerFC(), image);
+			notChartMarkerArea.setPixelArea(BufferedImageHelper.recolorAllWithMap(ColorReplacementHelper.CHART_X_GRAY_DEVIATIONS, pixelArea));
+		}
 		notChartMarkerArea.setXLength(frameCoords.getRight() - frameCoords.getLeft());
 		notChartMarkerArea.setYLength(frameCoords.getBottom() - frameCoords.getTop());
 		int[] scannedVertically = BufferedImageHelper.scanVerticallyRemappingToMonochromaticComparingToTopLeftPixel(notChartMarkerArea);
